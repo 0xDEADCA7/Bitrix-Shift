@@ -13,6 +13,7 @@ pub struct ButtonStyle {
 
 #[derive(Clone)]
 pub struct Theme {
+    pub motion: Motion,
     pub background: Color32,
     pub surface: Color32,
     pub raised: Color32,
@@ -28,6 +29,7 @@ pub struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         Self {
+            motion: Motion::default(),
             background: crate::BG,
             surface: crate::SURFACE,
             raised: crate::RAISED,
@@ -51,4 +53,43 @@ impl Theme {
         ctx.data(|d| d.get_temp(Id::unique("bitrix_ui.theme")))
             .unwrap_or_default()
     }
+}
+/// Transition times are in seconds. Pulse speed is in radians per second.
+#[derive(Clone, Copy)]
+pub struct Motion {
+    pub hover: f32,
+    pub toggle: f32,
+    pub progress: f32,
+    pub pulse: f64,
+}
+impl Default for Motion {
+    fn default() -> Self {
+        Self {
+            hover: 0.12,
+            toggle: 0.14,
+            progress: 0.25,
+            pulse: 2.4,
+        }
+    }
+}
+impl Motion {
+    pub const OFF: Self = Self {
+        hover: 0.0,
+        toggle: 0.0,
+        progress: 0.0,
+        pulse: 0.0,
+    };
+}
+
+/// Interpolate a normalized value with a stable id and a caller-defined easing curve.
+pub fn transition(
+    ctx: &Context,
+    id: Id,
+    active: bool,
+    seconds: f32,
+    ease: impl FnOnce(f32) -> f32,
+) -> f32 {
+    let target = if active { 1.0 } else { 0.0 };
+    let t = ctx.animate_value_with_time(id, target, seconds.max(0.0));
+    ease(t)
 }

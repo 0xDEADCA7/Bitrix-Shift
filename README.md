@@ -60,3 +60,19 @@ fn install(ctx: &egui::Context, bytes: &'static [u8]) {
 ```
 
 Pass `include_bytes!("../assets/Brand.ttf")` as the second argument. The host owns the window background and any explicit colors. QR codes keep their original contrast. Theme changes apply to the widgets on the next frame.
+
+## Motion
+
+Set `theme.motion.hover`, `toggle`, `progress` in seconds or `pulse` in radians per second. Install `theme.motion = bitrix_ui::Motion::OFF` for static library widgets. For custom motion use a stable egui ID per animated value and draw each frame.
+
+```rust
+fn animate(ui: &egui::Ui, open: bool) {
+    use bitrix_ui::{rect, transition};
+    use egui::{Color32, Id};
+    let t = transition(ui.ctx(), Id::unique("drawer"), open, 0.32,
+                       |x| x * x * (3.0 - 2.0 * x));
+    let area = rect(16.0 + 40.0 * t, 80.0, 100.0 + 60.0 * t, 44.0);
+    let fill = Color32::GRAY.lerp_to_gamma(Color32::LIGHT_BLUE, t);
+    ui.painter().rect_filled(area, 12, fill);
+}
+```
