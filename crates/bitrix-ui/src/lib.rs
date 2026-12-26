@@ -3,7 +3,7 @@
 
 mod theme;
 use std::sync::Arc;
-pub use theme::{ButtonStyle, Theme};
+pub use theme::{ButtonStyle, Motion, Theme, transition};
 
 use egui::{
     self, Align2, Color32, CornerRadius, FontFamily, FontId, Id, Painter, Pos2, Rect, Response,
@@ -338,7 +338,7 @@ pub fn plate(ui: &Ui, resp: &Response, radius: u8, fill: Color32) {
     let t = ui.ctx().animate_bool_with_time(
         resp.id.with("hover"),
         resp.hovered() || resp.has_focus(),
-        0.12,
+        Theme::current(ui.ctx()).motion.hover,
     );
     let light = fill.intensity() > 0.5;
     let to = if light {
@@ -422,9 +422,11 @@ pub fn icon_button(ui: &Ui, r: Rect, i: Icon, label: &str, fill: Color32, ink: C
     let theme = Theme::current(ui.ctx());
     let resp = hit(ui, ("icon", label), r, label, true);
     if fill == theme.background {
-        let t = ui
-            .ctx()
-            .animate_bool_with_time(resp.id.with("hover"), resp.hovered(), 0.12);
+        let t = ui.ctx().animate_bool_with_time(
+            resp.id.with("hover"),
+            resp.hovered(),
+            theme.motion.hover,
+        );
         ui.painter().rect_filled(
             r,
             CornerRadius::same(12),
@@ -482,7 +484,9 @@ pub fn switch(ui: &Ui, right_center: Pos2, on: &mut bool, label: &str) -> bool {
     }
     let (state, name) = (*on, label.to_owned());
     resp.widget_info(move || WidgetInfo::selected(Role::Switch, true, state, &name));
-    let t = ui.ctx().animate_bool_with_time(resp.id, *on, 0.14);
+    let t = ui
+        .ctx()
+        .animate_bool_with_time(resp.id, *on, theme.motion.toggle);
     let p = ui.painter();
     p.rect_filled(
         r,
@@ -526,9 +530,9 @@ pub fn choice(
     let right = Rect::from_min_size(left.right_top(), vec2(widths[1], h - 6.0));
     let p = ui.painter();
     p.rect_filled(r, CornerRadius::same(14), theme.raised);
-    let t = ui
-        .ctx()
-        .animate_bool_with_time(Id::unique(("choice", title)), *on, 0.14);
+    let t =
+        ui.ctx()
+            .animate_bool_with_time(Id::unique(("choice", title)), *on, theme.motion.toggle);
     let knob = Rect::from_min_max(left.min.lerp(right.min, t), left.max.lerp(right.max, t));
     p.rect_filled(knob, CornerRadius::same(11), theme.text);
     let mut changed = false;
@@ -686,9 +690,11 @@ pub fn progress(ui: &Ui, part: f32) {
     let theme = Theme::current(ui.ctx());
     let r = square();
     let p = ui.painter();
-    let t = ui
-        .ctx()
-        .animate_value_with_time(Id::unique("progress"), part.clamp(0.0, 1.0), 0.25);
+    let t = ui.ctx().animate_value_with_time(
+        Id::unique("progress"),
+        part.clamp(0.0, 1.0),
+        theme.motion.progress,
+    );
     let label = format!("{}%", (part * 100.0).floor() as u32);
     let digits = |p: &Painter, ink: Color32| {
         text(&label)
@@ -754,7 +760,7 @@ pub fn waiting(ui: &Ui, label: &str) {
     let r = square();
     let p = ui.painter();
     p.rect_filled(r, CornerRadius::same(36), theme.surface);
-    let t = (ui.input(|i| i.time) * 2.4).sin() as f32 * 0.5 + 0.5;
+    let t = (ui.input(|i| i.time) * theme.motion.pulse).sin() as f32 * 0.5 + 0.5;
     let c = r.center() - vec2(0.0, 28.0);
     let side = 84.0 + 20.0 * t;
     p.rect_filled(
@@ -767,8 +773,10 @@ pub fn waiting(ui: &Ui, label: &str) {
         c + vec2(0.0, 94.0),
         Align2::CENTER_CENTER,
     );
-    ui.ctx()
-        .request_repaint_after(std::time::Duration::from_millis(16));
+    if theme.motion.pulse != 0.0 {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(16));
+    }
 }
 
 pub fn done(ui: &Ui, label: &str) {
