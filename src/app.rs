@@ -916,19 +916,14 @@ impl App {
         egui::ScrollArea::vertical().auto_shrink([false, false]).scroll_bar_rect(bar).show(&mut child, |u| {
             let (bar, _) = u.allocate_exact_size(vec2(W - 6.0, 52.0), Sense::hover());
             text(t("Язык")).weight(500.0).at(u.painter(), pos2(X + 4.0, bar.center().y), Align2::LEFT_CENTER);
-            for (i, lang) in bitrix::i18n::LANGUAGES.into_iter().enumerate() {
-                let r = rect(X + FULL - 250.0 + 51.0 * i as f32, bar.top() + 7.0, 46.0, 38.0);
-                let resp = ui::hit(u, ("language", i), r, lang.name(), true).on_hover_text(lang.name());
-                let selected = self.cfg.language == lang;
-                ui::plate(u, &resp, 13, if selected { TEXT } else { SURFACE });
-                text(&lang.code().to_uppercase()).weight(600.0).color(if selected { BG } else { TEXT })
-                    .at(u.painter(), r.center(), Align2::CENTER_CENTER);
-                if resp.clicked() {
-                    self.cfg.language = lang;
-                    lang.activate();
-                    changed = true;
-                    u.ctx().request_repaint();
-                }
+            let languages = bitrix::i18n::LANGUAGES;
+            let mut selected = self.cfg.language as usize;
+            let r = rect(X + FULL - 192.0, bar.top() + 5.0, 192.0, 42.0);
+            if ui::dropdown(u, "language", r, t("Язык"), &languages.map(|lang| lang.name()), &mut selected) {
+                self.cfg.language = languages[selected];
+                self.cfg.language.activate();
+                changed = true;
+                u.ctx().request_repaint();
             }
             let s = &mut self.cfg.privacy;
             let card = group(u, t("Приватность"), 3.0 * ROW);

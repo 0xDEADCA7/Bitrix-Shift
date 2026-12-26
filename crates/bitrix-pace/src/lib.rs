@@ -325,4 +325,82 @@ mod tests {
         assert_eq!(c.window(), 32 * 1400);
         assert_eq!(c.clone_box().window(), c.window());
     }
+
+    fn sample(c: &mut Pacer, ms: u64, delivered: u64, lost: u64, idle: bool) {
+        let elapsed = Duration::from_millis(ms);
+        let now = c.round.start + elapsed;
+        c.round.done = true;
+        c.round.delivered = delivered;
+        c.round.acks = 1;
+        c.round.rtt = elapsed;
+        c.round.idle = idle;
+        if lost > 0 {
+            c.on_congestion_event(now, c.round.start, false, lost);
+        }
+        c.on_end_acks(now, 0, false, None);
+    }
+
+    #[test]
+    fn startup_needs_three_stale_active_rounds() {
+        let mut c = Pacer::new(Instant::now(), 1200);
+        sample(&mut c, 20, 24_000, 0, false);
+        sample(&mut c, 20, 1_200, 0, true);
+        assert_eq!(c.rates.len(), 1);
+        for _ in 0..2 {
+            sample(&mut c, 20, 24_000, 0, false);
+        }
+        assert_eq!(c.mode, Mode::Start);
+        sample(&mut c, 20, 24_000, 0, false);
+        assert_eq!(c.mode, Mode::Cruise);
+        assert_eq!(c.window(), 24_000 + 4 * 1200);
+    }
+
+    #[test]
+    fn cruise_filters_out_a_single_rate_spike() {
+        let mut c = Pacer::new(Instant::now(), 1200);
+        c.mode = Mode::Cruise;
+        for bytes in [24_000, 48_000, 120_000] {
+            sample(&mut c, 20, bytes, 0, false);
+        }
+        assert_eq!(c.rate(), 2_400_000.0);
+        // An application-limited round still proves a higher rate is possible.
+        sample(&mut c, 20, 60_000, 0, true);
+        assert_eq!(c.rate(), 3_000_000.0);
+        for _ in 0..MEMORY {
+            sample(&mut c, 20, 24_000, 0, false);
+        }
+        assert_eq!(c.rates.len(), MEMORY);
+        assert_eq!(c.rate(), 1_200_000.0);
+    }
+
+    #[test]
+    fn loss_requires_both_fraction_and_byte_thresholds() {
+        let mut c = Pacer::new(Instant::now(), 1200);
+        c.mode = Mode::Cruise;
+        c.turn = PROBE;
+        sample(&mut c, 20, 24_000, 4 * 1200, false);
+        assert_eq!(c.careful, None);
+        sample(&mut c, 20, 294_000, 6_000, false);
+        assert_eq!(c.careful, None);
+        sample(&mut c, 20, 24_000, 6_000, false);
+        assert_eq!(c.careful, Some(c.round.start));
+        assert_eq!(c.window(), 24_480 + 4 * 1200);
+    }
+
+    #[test]
+    fn drain_uses_second_round_to_refresh_baseline() {
+        let mut c = Pacer::new(Instant::now(), 1200);
+        c.mode = Mode::Cruise;
+        c.round.start += REFRESH;
+        sample(&mut c, 20, 24_000, 0, false);
+        assert_eq!(c.mode, Mode::Drain(0));
+        assert_eq!(c.window(), 12_000 + 4 * 1200);
+        sample(&mut c, 30, 12_000, 0, false);
+        assert_eq!(c.mode, Mode::Drain(1));
+        sample(&mut c, 10, 6_000, 0, false);
+        assert_eq!(c.mode, Mode::Cruise);
+        assert_eq!(c.base, Some(Duration::from_millis(10)));
+        assert_eq!(c.fresh, c.round.start);
+        assert_eq!(c.window(), 15_000 + 4 * 1200);
+    }
 }
