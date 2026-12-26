@@ -604,3 +604,33 @@ fn tempdir(name: &str) -> PathBuf {
     std::fs::create_dir_all(&d).unwrap();
     d
 }
+
+#[test]
+fn language_switch() {
+    use bitrix::i18n::{LANGUAGES, Language, t};
+    let _one = alone();
+    let mut h = open(vec![]);
+    settle(&mut h);
+    for lang in LANGUAGES {
+        h.get_by_label(t("Настройки")).click();
+        settle(&mut h);
+        h.get_by_label(lang.name()).click();
+        settle(&mut h);
+        assert_eq!(h.state().cfg.language, lang);
+        let _ = h.get_by_label(lang.translate("Скрывать IP"));
+        shot(&mut h, &format!("{}-settings", lang.code()));
+        let (html, _) = bitrix::web::pin("demo", None);
+        assert!(html.contains(&format!("lang=\"{}\"", lang.code())));
+        assert!(html.contains(lang.translate("Введите PIN-код")));
+        h.get_by_label(t("Настройки")).click();
+        settle(&mut h);
+        let _ = h.get_by_label(lang.translate("Создать ссылку"));
+        shot(&mut h, &format!("{}-send", lang.code()));
+        h.get_by_label(t("Получить")).click();
+        settle(&mut h);
+        shot(&mut h, &format!("{}-receive", lang.code()));
+        h.get_by_label(t("Отправить")).click();
+        settle(&mut h);
+    }
+    Language::Ru.activate();
+}

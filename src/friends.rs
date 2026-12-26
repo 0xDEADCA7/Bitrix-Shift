@@ -2,6 +2,7 @@
 
 use std::time::{Duration, Instant};
 
+use bitrix::i18n::t;
 use bitrix::{
     contacts::{Contact, MAX_NAME, MIN_PASSWORD, SIDE},
     engine::View,
@@ -85,21 +86,21 @@ impl App {
         let half = (FULL - 12.0) / 2.0;
         match &p.meet {
             Meet::Starting(s) | Meet::Joining(s) => {
-                ui::waiting(u, s);
-                return ui::button(u, bottom, "Отменить", Kind::Alt).then_some(Act::EndMeet);
+                ui::waiting(u, t(s));
+                return ui::button(u, bottom, t("Отменить"), Kind::Alt).then_some(Act::EndMeet);
             }
             Meet::Failed(e) => {
-                ui::failed(u, "Не получилось", e);
-                return ui::button(u, bottom, "Назад", Kind::Alt).then_some(Act::EndMeet);
+                ui::failed(u, t("Не получилось"), t(e));
+                return ui::button(u, bottom, t("Назад"), Kind::Alt).then_some(Act::EndMeet);
             }
             Meet::Invite(link) => {
                 self.code_and_link(u, link);
-                let hint = "Откройте на другом компьютере во вкладке «Получить». Сработает один раз";
+                let hint = t("Откройте на другом компьютере во вкладке «Получить». Сработает один раз");
                 let at = pos2(X + 4.0, 562.0);
                 text(hint).color(MUTED).width(FULL - 8.0).rows(2).at(u.painter(), at, Align2::LEFT_CENTER);
-                text("Ждём человека").weight(500.0).width(half).at(u.painter(), pos2(X, 640.0), Align2::LEFT_CENTER);
+                text(t("Ждём человека")).weight(500.0).width(half).at(u.painter(), pos2(X, 640.0), Align2::LEFT_CENTER);
                 let b = rect(X + half + 12.0, 612.0, half, 56.0);
-                return ui::button(u, b, "Отменить", Kind::Alt).then_some(Act::EndMeet);
+                return ui::button(u, b, t("Отменить"), Kind::Alt).then_some(Act::EndMeet);
             }
             Meet::Met(id) => {
                 if let Some(who) = p.get(id) {
@@ -120,22 +121,22 @@ impl App {
 
     fn new_password(&mut self, u: &mut Ui, error: Option<&str>) -> Option<Act> {
         let s = &mut self.friends;
-        title(u, "Пароль для контактов", "Восстановить его нельзя");
-        let first = field(u, rect(X, 150.0, FULL, 56.0), "new-password", "Придумайте пароль", &mut s.password, true, 128);
-        let last = field(u, rect(X, 218.0, FULL, 56.0), "same-password", "Повторите", &mut s.again, true, 128);
+        title(u, t("Пароль для контактов"), t("Восстановить его нельзя"));
+        let first = field(u, rect(X, 150.0, FULL, 56.0), "new-password", t("Придумайте пароль"), &mut s.password, true, 128);
+        let last = field(u, rect(X, 218.0, FULL, 56.0), "same-password", t("Повторите"), &mut s.again, true, 128);
         if first.changed || last.changed {
             s.remark = None;
         }
         if let Some(e) = s.remark.or(error) {
-            text(e).color(BAD).width(FULL - 8.0).rows(2).at(u.painter(), pos2(X + 4.0, 304.0), Align2::LEFT_CENTER);
+            text(t(e)).color(BAD).width(FULL - 8.0).rows(2).at(u.painter(), pos2(X + 4.0, 304.0), Align2::LEFT_CENTER);
         }
         let ready = !s.password.is_empty() && !s.again.is_empty();
         let kind = if ready { Kind::Main } else { Kind::Off };
-        if ui::button(u, rect(X, 612.0, FULL, 56.0), "Создать", kind) || (last.enter && ready) {
+        if ui::button(u, rect(X, 612.0, FULL, 56.0), t("Создать"), kind) || (last.enter && ready) {
             if s.password.chars().count() < MIN_PASSWORD {
-                s.remark = Some("Слишком короткий: нужно хотя бы 8 символов");
+                s.remark = Some(t("Слишком короткий: нужно хотя бы 8 символов"));
             } else if s.password != s.again {
-                s.remark = Some("Пароли не совпали");
+                s.remark = Some(t("Пароли не совпали"));
             } else {
                 return Some(Act::OpenBook(s.take_password()));
             }
@@ -148,45 +149,45 @@ impl App {
         let half = (FULL - 12.0) / 2.0;
         let (left, right) = (rect(X, 612.0, half, 56.0), rect(X + half + 12.0, 612.0, half, 56.0));
         if busy {
-            ui::waiting(u, "Открываем контакты");
+            ui::waiting(u, t("Открываем контакты"));
             return None;
         }
         if s.wiping {
-            title(u, "Удалить контакты?", "Список и ключи сотрутся, вернуть их не выйдет");
-            if ui::button(u, left, "Удалить список", Kind::Alt) {
+            title(u, t("Удалить контакты?"), t("Список и ключи сотрутся, вернуть их не выйдет"));
+            if ui::button(u, left, t("Удалить список"), Kind::Alt) {
                 s.wiping = false;
                 return Some(Act::EraseBook);
             }
-            if ui::button(u, right, "Оставить", Kind::Main) {
+            if ui::button(u, right, t("Оставить"), Kind::Main) {
                 s.wiping = false;
             }
             return None;
         }
-        title(u, "Контакты закрыты", "Введите пароль");
-        let f = field(u, rect(X, 150.0, FULL, 56.0), "password", "Пароль", &mut s.password, true, 128);
+        title(u, t("Контакты закрыты"), t("Введите пароль"));
+        let f = field(u, rect(X, 150.0, FULL, 56.0), "password", t("Пароль"), &mut s.password, true, 128);
         if let Some(e) = error.filter(|_| s.password.is_empty()) {
-            text(e).color(BAD).width(FULL - 8.0).rows(2).at(u.painter(), pos2(X + 4.0, 236.0), Align2::LEFT_CENTER);
+            text(t(e)).color(BAD).width(FULL - 8.0).rows(2).at(u.painter(), pos2(X + 4.0, 236.0), Align2::LEFT_CENTER);
         }
-        if ui::button(u, left, "Забыли пароль", Kind::Alt) {
+        if ui::button(u, left, t("Забыли пароль"), Kind::Alt) {
             s.wiping = true;
         }
         let ready = !s.password.is_empty();
         let kind = if ready { Kind::Main } else { Kind::Off };
-        (ui::button(u, right, "Открыть", kind) || (f.enter && ready)).then(|| Act::OpenBook(s.take_password()))
+        (ui::button(u, right, t("Открыть"), kind) || (f.enter && ready)).then(|| Act::OpenBook(s.take_password()))
     }
 
     fn list(&mut self, u: &mut Ui, all: &[Person], trouble: Option<&str>) -> Option<Act> {
         let p = u.painter().clone();
         let mut act = None;
-        text("Контакты").size(28.0).weight(600.0).at(&p, pos2(X + 4.0, 85.0), Align2::LEFT_CENTER);
-        if ui::icon_button(u, rect(X + FULL - 40.0, 65.0, 40.0, 40.0), Icon::Lock, "Закрыть контакты", RAISED, TEXT) {
+        text(t("Контакты")).size(28.0).weight(600.0).at(&p, pos2(X + 4.0, 85.0), Align2::LEFT_CENTER);
+        if ui::icon_button(u, rect(X + FULL - 40.0, 65.0, 40.0, 40.0), Icon::Lock, t("Закрыть контакты"), RAISED, TEXT) {
             act = Some(Act::CloseBook);
         }
         if all.is_empty() {
             let c = rect(X, 124.0, FULL, 468.0);
             p.rect_filled(c, CornerRadius::same(36), SURFACE);
-            text("Пока никого").size(22.0).weight(600.0).at(&p, c.center() - vec2(0.0, 14.0), Align2::CENTER_CENTER);
-            text("Ссылки и PIN-коды больше не понадобятся").color(MUTED).at(&p, c.center() + vec2(0.0, 18.0), Align2::CENTER_CENTER);
+            text(t("Пока никого")).size(22.0).weight(600.0).at(&p, c.center() - vec2(0.0, 14.0), Align2::CENTER_CENTER);
+            text(t("Ссылки и PIN-коды больше не понадобятся")).color(MUTED).at(&p, c.center() + vec2(0.0, 18.0), Align2::CENTER_CENTER);
         }
         let area = rect(X, 124.0, FULL + 12.0, 468.0);
         let mut child = u.new_child(UiBuilder::new().max_rect(area));
@@ -204,11 +205,11 @@ impl App {
                 let calls = who.calls();
                 let width = if calls { 180.0 } else { 290.0 };
                 let hint = if calls {
-                    "Передаёт файлы"
+                    t("Передаёт файлы")
                 } else if c.checked {
-                    if c.p2p { "Tor и P2P" } else { "Tor" }
+                    if c.p2p { t("Tor и P2P") } else { "Tor" }
                 } else {
-                    "Сверьте узор"
+                    t("Сверьте узор")
                 };
                 line(&p, r, c.title(), hint, width);
                 if resp.clicked() {
@@ -216,22 +217,22 @@ impl App {
                 }
                 if calls {
                     let b = rect(r.right() - 116.0, r.top() + 16.0, 100.0, 40.0);
-                    let resp = ui::hit(u, ("take", &c.id), b, "Получить файлы", true);
+                    let resp = ui::hit(u, ("take", &c.id), b, t("Получить файлы"), true);
                     ui::plate(u, &resp, 13, TEXT);
-                    text("Получить").size(14.0).weight(500.0).color(BG).at(&p, b.center(), Align2::CENTER_CENTER);
+                    text(t("Получить")).size(14.0).weight(500.0).color(BG).at(&p, b.center(), Align2::CENTER_CENTER);
                     if resp.clicked() {
                         act = Some(Act::Call(c.id.clone()));
                     }
                 }
             }
         });
-        if let Some(t) = trouble {
+        if let Some(problem) = trouble {
             // Поверх списка, над кнопкой: без Tor контакты не найти.
             let r = rect(X, 536.0, FULL, 56.0);
             p.rect_filled(r, CornerRadius::same(20), RAISED);
-            text(t).size(14.0).color(BAD).width(FULL - 40.0).rows(2).at(&p, r.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER);
+            text(t(problem)).size(14.0).color(BAD).width(FULL - 40.0).rows(2).at(&p, r.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER);
         }
-        if ui::button(u, rect(X, 612.0, FULL, 56.0), "Добавить", Kind::Main) {
+        if ui::button(u, rect(X, 612.0, FULL, 56.0), t("Добавить"), Kind::Main) {
             act = Some(Act::Invite);
         }
         act
@@ -243,7 +244,7 @@ impl App {
         let sq = square();
         let mut act = None;
         p.rect_filled(sq, CornerRadius::same(36), SURFACE);
-        if ui::icon_button(u, rect(sq.left() + 20.0, sq.top() + 20.0, 40.0, 40.0), Icon::Back, "К списку", RAISED, TEXT) {
+        if ui::icon_button(u, rect(sq.left() + 20.0, sq.top() + 20.0, 40.0, 40.0), Icon::Back, t("К списку"), RAISED, TEXT) {
             self.friends.card = None;
         }
         // Пока узор не сверен, под ним просьба и кнопка.
@@ -253,17 +254,17 @@ impl App {
         let y = at.bottom() + 40.0;
         text(&c.code()).size(28.0).weight(600.0).at(&p, pos2(sq.center().x, y), Align2::CENTER_CENTER);
         if !c.checked {
-            text("Сверьте узор и число с этим человеком")
+            text(t("Сверьте узор и число с этим человеком"))
                 .size(14.0)
                 .color(MUTED)
                 .at(&p, pos2(sq.center().x, y + 29.0), Align2::CENTER_CENTER);
             let b = rect(sq.center().x - 70.0, y + 48.0, 140.0, 40.0);
-            if ui::button(u, b, "Совпали", Kind::Main) {
+            if ui::button(u, b, t("Совпали"), Kind::Main) {
                 act = Some(Act::Edit(c.id.clone(), Change::Checked));
             }
         }
         let r = rect(X, 460.0, FULL, 56.0);
-        let f = field(u, r, "person-name", "Имя для себя", &mut self.friends.name, false, MAX_NAME);
+        let f = field(u, r, "person-name", t("Имя для себя"), &mut self.friends.name, false, MAX_NAME);
         if f.changed {
             self.friends.renaming = Some((c.id.clone(), self.friends.name.clone()));
         }
@@ -277,7 +278,7 @@ impl App {
             u.ctx().request_repaint_after(Duration::from_millis(500));
         }
         let left = rect(X, 612.0, half, 56.0);
-        if ui::button(u, left, if sure { "Точно удалить" } else { "Удалить" }, Kind::Alt) {
+        if ui::button(u, left, if sure { t("Точно удалить") } else { t("Удалить") }, Kind::Alt) {
             if sure {
                 self.friends.card = None;
                 return Some(Act::Edit(c.id.clone(), Change::Forget));
@@ -286,10 +287,10 @@ impl App {
         }
         let right = rect(X + half + 12.0, 612.0, half, 56.0);
         if who.calls() {
-            if ui::button(u, right, "Получить файлы", Kind::Main) {
+            if ui::button(u, right, t("Получить файлы"), Kind::Main) {
                 act = Some(Act::Call(c.id.clone()));
             }
-        } else if ui::button(u, right, "Отправить файлы", Kind::Main) {
+        } else if ui::button(u, right, t("Отправить файлы"), Kind::Main) {
             self.to = Some(c.id.clone());
             self.tab = Tab::Send;
         }
@@ -300,15 +301,15 @@ impl App {
     pub(super) fn direct(&self, u: &Ui, r: Rect, c: &Contact) -> Option<bool> {
         ui::row(u, r);
         let hidden = self.cfg.privacy.hide_ip;
-        let hint = if hidden { "Включено «Скрывать IP»" } else { "Быстрее Tor, если включено у обоих" };
+        let hint = if hidden { t("Включено «Скрывать IP»") } else { t("Быстрее Tor, если включено у обоих") };
         let at = r.left_center() + vec2(20.0, 0.0);
         text("P2P").weight(500.0).at(u.painter(), at - vec2(0.0, 10.0), Align2::LEFT_CENTER);
-        text(hint).size(14.0).color(MUTED).at(u.painter(), at + vec2(0.0, 11.0), Align2::LEFT_CENTER);
+        text(hint).width(r.width() - 96.0).size(14.0).color(MUTED).at(u.painter(), at + vec2(0.0, 11.0), Align2::LEFT_CENTER);
         if hidden {
             return None;
         }
         let mut on = c.p2p;
-        ui::switch(u, r.right_center() - vec2(20.0, 0.0), &mut on, "P2P с контактом").then_some(on)
+        ui::switch(u, r.right_center() - vec2(20.0, 0.0), &mut on, t("P2P с контактом")).then_some(on)
     }
 
     /// QR-код во весь квадрат и ссылка под ним.
@@ -324,7 +325,7 @@ impl App {
         ui::row(u, r);
         text(link).width(308.0).at(&p, r.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER);
         let fresh = self.copied.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
-        let (ic, label) = if fresh { (Icon::Check, "Скопировано") } else { (Icon::Copy, "Скопировать ссылку") };
+        let (ic, label) = if fresh { (Icon::Check, t("Скопировано")) } else { (Icon::Copy, t("Скопировать ссылку")) };
         if ui::icon_button(u, rect(r.right() - 48.0, r.top() + 8.0, 40.0, 40.0), ic, label, TEXT, BG) {
             copy(u.ctx(), link);
             self.copied = Some(Instant::now());

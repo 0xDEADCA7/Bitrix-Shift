@@ -8,6 +8,7 @@ pub mod client;
 pub mod config;
 pub mod contacts;
 pub mod engine;
+pub mod i18n;
 pub mod lan;
 pub mod meet;
 pub mod nat;
@@ -102,24 +103,25 @@ pub fn purge() {
 }
 
 pub fn human(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["Б", "КБ", "МБ", "ГБ", "ТБ"];
+    let lang = i18n::active();
+    let units = match lang {
+        i18n::Language::Ru => ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+        i18n::Language::Uk => ["Б", "КБ", "МБ", "ГБ", "ТБ"],
+        _ => ["B", "KB", "MB", "GB", "TB"],
+    };
     let mut v = bytes as f64;
     let mut u = 0;
-    while v >= 999.5 && u < UNITS.len() - 1 {
+    while v >= 999.5 && u < units.len() - 1 {
         v /= 1024.0;
         u += 1;
     }
     let text = if u == 0 || v >= 99.95 { format!("{v:.0}") } else { format!("{v:.1}").replace(".0", "") };
-    format!("{} {}", text.replace('.', ","), UNITS[u])
+    let number = if lang == i18n::Language::En { text } else { text.replace('.', ",") };
+    format!("{} {}", number, units[u])
 }
 
 pub fn plural_files(n: usize) -> String {
-    let word = match (n % 10, n % 100) {
-        (1, x) if x != 11 => "файл",
-        (2..=4, x) if !(12..=14).contains(&x) => "файла",
-        _ => "файлов",
-    };
-    format!("{n} {word}")
+    i18n::active().files(n)
 }
 
 #[cfg(test)]
