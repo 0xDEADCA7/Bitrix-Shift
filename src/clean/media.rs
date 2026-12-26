@@ -936,7 +936,7 @@ pub(super) fn flac(src: &Src, start: u64) -> Result<Clean> {
             break;
         }
     }
-    if keep.first().is_none_or(|k| k.0 != 0) {
+    if p > src.len() || keep.first().is_none_or(|k| k.0 != 0) {
         bail!("файл повреждён");
     }
     let mut out = Clean::default();
