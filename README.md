@@ -17,3 +17,46 @@ fn toolbar(ui: &egui::Ui) -> bool {
 Coordinates are absolute egui points. Use a unique label per button within a UI scope. The full-screen helpers use the original 440 × 692 layout. Use the individual widgets for other sizes. Pass translated labels from the host application.
 
 Run `cargo test --locked` to check layout, icon generation and QR encoding.
+
+## One theme per egui context
+
+```rust
+use bitrix_ui::{ButtonStyle, Kind, Theme, rect, styled_button};
+use egui::{Color32, FontFamily};
+
+fn setup(ctx: &egui::Context) {
+    let mut theme = Theme::default();
+    theme.family = FontFamily::Monospace;
+    theme.primary.fill = Some(Color32::from_rgb(44, 80, 196));
+    theme.primary.ink = Some(Color32::WHITE);
+    theme.primary.radius = Some(12);
+    theme.install(ctx);
+}
+
+fn save(ui: &egui::Ui) -> bool {
+    let style = ButtonStyle { size: Some(18.0), weight: Some(500.0), ..Default::default() };
+    styled_button(ui, rect(20.0, 40.0, 200.0, 52.0), "Save", Kind::Main, &style)
+}
+
+let ctx = egui::Context::default();
+setup(&ctx);
+assert_eq!(Theme::current(&ctx).primary.radius, Some(12));
+assert_eq!(Theme::current(&egui::Context::default()).primary.radius, None);
+```
+
+For a custom TTF, register a named family with egui in your host project. Use this in place of the default fonts installer.
+
+```rust
+fn install(ctx: &egui::Context, bytes: &'static [u8]) {
+    let mut fonts = egui::FontDefinitions::default();
+    let family = egui::FontFamily::Name("Brand".into());
+    fonts.font_data.insert("brand".into(), egui::FontData::from_static(bytes).into());
+    let mut list = fonts.families[&egui::FontFamily::Proportional].clone();
+    list.insert(0, "brand".into());
+    fonts.families.insert(family.clone(), list);
+    ctx.set_fonts(fonts);
+    bitrix_ui::Theme { family, ..Default::default() }.install(ctx);
+}
+```
+
+Pass `include_bytes!("../assets/Brand.ttf")` as the second argument. The host owns the window background and any explicit colors. QR codes keep their original contrast. Theme changes apply to the widgets on the next frame.
