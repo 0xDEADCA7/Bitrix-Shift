@@ -1,6 +1,9 @@
+#![doc = include_str!("../README.md")]
 //! Набор элементов: всё рисуется из скруглённых квадратов.
 
+mod theme;
 use std::sync::Arc;
+pub use theme::{ButtonStyle, Theme};
 
 use egui::{
     self, Align2, Color32, CornerRadius, FontFamily, FontId, Id, Painter, Pos2, Rect, Response,
@@ -49,7 +52,8 @@ pub struct Text<'a> {
     pub s: &'a str,
     pub size: f32,
     pub weight: f32,
-    pub color: Color32,
+    pub color: Option<Color32>,
+    pub family: Option<FontFamily>,
     pub width: f32,
     pub rows: usize,
 }
@@ -59,13 +63,18 @@ pub fn text(s: &str) -> Text<'_> {
         s,
         size: 15.0,
         weight: 400.0,
-        color: TEXT,
+        color: None,
+        family: None,
         width: FULL,
         rows: 1,
     }
 }
 
 impl Text<'_> {
+    pub fn family(mut self, v: FontFamily) -> Self {
+        self.family = Some(v);
+        self
+    }
     pub fn size(mut self, v: f32) -> Self {
         self.size = v;
         self
@@ -75,7 +84,7 @@ impl Text<'_> {
         self
     }
     pub fn color(mut self, v: Color32) -> Self {
-        self.color = v;
+        self.color = Some(v);
         self
     }
     pub fn width(mut self, v: f32) -> Self {
@@ -87,6 +96,8 @@ impl Text<'_> {
         self
     }
     pub fn at(self, p: &Painter, pos: Pos2, align: Align2) -> Rect {
+        let theme = Theme::current(p.ctx());
+        let color = self.color.unwrap_or(theme.text);
         let tight = if self.size >= 100.0 {
             -0.05
         } else if self.size >= 28.0 {
@@ -97,8 +108,8 @@ impl Text<'_> {
         let mut job = LayoutJob::single_section(
             self.s.to_owned(),
             TextFormat {
-                font_id: FontId::new(self.size, FontFamily::Proportional),
-                color: self.color,
+                font_id: FontId::new(self.size, self.family.unwrap_or(theme.family)),
+                color,
                 extra_letter_spacing: self.size * tight,
                 line_height: Some((self.size * 1.3).round()),
                 coords: VariationCoords::new([(b"wght", self.weight)]),
@@ -115,7 +126,7 @@ impl Text<'_> {
         let g = p.layout_job(job);
         let r = align.anchor_size(pos, g.size());
         // При выравнивании строк galley отсчитывается от точки привязки.
-        p.galley(pos2(pos.x, r.top()), g, self.color);
+        p.galley(pos2(pos.x, r.top()), g, color);
         r
     }
 }
@@ -295,10 +306,11 @@ pub fn icon(p: &Painter, i: Icon, center: Pos2, size: f32, color: Color32) {
 }
 
 pub fn mark(p: &Painter, r: Rect) {
+    let theme = Theme::current(p.ctx());
     let k = r.width() / 22.0;
-    p.rect_filled(r, CornerRadius::same((7.0 * k) as u8), TEXT);
+    p.rect_filled(r, CornerRadius::same((7.0 * k) as u8), theme.text);
     let dot = Rect::from_min_size(r.min + vec2(11.0, 5.0) * k, vec2(6.0, 6.0) * k);
-    p.rect_filled(dot, CornerRadius::same((2.0 * k) as u8), BG);
+    p.rect_filled(dot, CornerRadius::same((2.0 * k) as u8), theme.background);
 }
 
 // ---------------------------------------------------------------- элементы
@@ -348,11 +360,12 @@ pub fn plate(ui: &Ui, resp: &Response, radius: u8, fill: Color32) {
 }
 
 pub fn focus(ui: &Ui, resp: &Response, radius: u8) {
+    let theme = Theme::current(ui.ctx());
     if resp.has_focus() {
         ui.painter().rect_stroke(
             resp.rect.expand(3.0),
             CornerRadius::same(radius.saturating_add(3)),
-            Stroke::new(1.5, TEXT),
+            Stroke::new(1.5, theme.text),
             StrokeKind::Middle,
         );
     }
@@ -366,39 +379,63 @@ pub enum Kind {
 }
 
 pub fn button(ui: &Ui, r: Rect, label: &str, kind: Kind) -> bool {
-    let on = kind != Kind::Off;
-    let resp = hit(ui, ("btn", label), r, label, on);
-    let (fill, ink) = match kind {
-        Kind::Main => (TEXT, BG),
-        Kind::Alt => (SURFACE, TEXT),
-        Kind::Off => (SURFACE, MUTED),
+    styled_button(ui, r, label, kind, &ButtonStyle::default())
+}
+
+/// Per-widget overrides take precedence over the style for this kind.
+pub fn styled_button(ui: &Ui, r: Rect, label: &str, kind: Kind, style: &ButtonStyle) -> bool {
+    let resp = hit(ui, ("btn", label), r, label, kind != Kind::Off);
+    let t = Theme::current(ui.ctx());
+    let (base, fill, ink) = match kind {
+        Kind::Main => (&t.primary, t.text, t.background),
+        Kind::Alt => (&t.secondary, t.surface, t.text),
+        Kind::Off => (&t.disabled, t.surface, t.muted),
     };
-    let radius = if r.height() > 50.0 { 20 } else { 17 };
-    plate(ui, &resp, radius, fill);
-    let size = if r.height() > 50.0 { 16.0 } else { 15.0 };
+    let large = r.height() > 50.0;
+    let radius = style
+        .radius
+        .or(base.radius)
+        .unwrap_or(if large { 20 } else { 17 });
+    plate(ui, &resp, radius, style.fill.or(base.fill).unwrap_or(fill));
     text(label)
-        .size(size)
-        .weight(600.0)
-        .color(ink)
-        .width(r.width() - 16.0)
+        .size(
+            style
+                .size
+                .or(base.size)
+                .unwrap_or(if large { 16.0 } else { 15.0 }),
+        )
+        .weight(style.weight.or(base.weight).unwrap_or(600.0))
+        .family(
+            style
+                .family
+                .clone()
+                .or_else(|| base.family.clone())
+                .unwrap_or(t.family),
+        )
+        .color(style.ink.or(base.ink).unwrap_or(ink))
+        .width((r.width() - 16.0).max(0.0))
         .at(ui.painter(), r.center(), Align2::CENTER_CENTER);
     resp.clicked()
 }
 
 pub fn icon_button(ui: &Ui, r: Rect, i: Icon, label: &str, fill: Color32, ink: Color32) -> bool {
+    let theme = Theme::current(ui.ctx());
     let resp = hit(ui, ("icon", label), r, label, true);
-    if fill == BG {
+    if fill == theme.background {
         let t = ui
             .ctx()
             .animate_bool_with_time(resp.id.with("hover"), resp.hovered(), 0.12);
-        ui.painter()
-            .rect_filled(r, CornerRadius::same(12), BG.lerp_to_gamma(RAISED, t));
+        ui.painter().rect_filled(
+            r,
+            CornerRadius::same(12),
+            theme.background.lerp_to_gamma(theme.raised, t),
+        );
         icon(
             ui.painter(),
             i,
             r.center(),
             20.0,
-            ink.lerp_to_gamma(TEXT, t),
+            ink.lerp_to_gamma(theme.text, t),
         );
         focus(ui, &resp, 12);
     } else {
@@ -430,10 +467,13 @@ pub fn scroll_style(ui: &mut Ui) {
 }
 
 pub fn row(ui: &Ui, r: Rect) {
-    ui.painter().rect_filled(r, CornerRadius::same(20), SURFACE);
+    let theme = Theme::current(ui.ctx());
+    ui.painter()
+        .rect_filled(r, CornerRadius::same(20), theme.surface);
 }
 
 pub fn switch(ui: &Ui, right_center: Pos2, on: &mut bool, label: &str) -> bool {
+    let theme = Theme::current(ui.ctx());
     let r = Rect::from_min_size(right_center - vec2(44.0, 14.0), vec2(44.0, 28.0));
     let resp = ui.interact(r.expand(8.0), Id::unique(("sw", label)), Sense::click());
     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -444,9 +484,17 @@ pub fn switch(ui: &Ui, right_center: Pos2, on: &mut bool, label: &str) -> bool {
     resp.widget_info(move || WidgetInfo::selected(Role::Switch, true, state, &name));
     let t = ui.ctx().animate_bool_with_time(resp.id, *on, 0.14);
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(10), RAISED.lerp_to_gamma(TEXT, t));
+    p.rect_filled(
+        r,
+        CornerRadius::same(10),
+        theme.raised.lerp_to_gamma(theme.text, t),
+    );
     let knob = Rect::from_min_size(r.min + vec2(4.0 + 16.0 * t, 4.0), vec2(20.0, 20.0));
-    p.rect_filled(knob, CornerRadius::same(7), MUTED.lerp_to_gamma(BG, t));
+    p.rect_filled(
+        knob,
+        CornerRadius::same(7),
+        theme.muted.lerp_to_gamma(theme.background, t),
+    );
     // Клавиша Tab может увести за край прокрутки.
     if resp.gained_focus() && !ui.clip_rect().contains_rect(r) {
         ui.scroll_to_rect(r.expand(24.0), None);
@@ -455,7 +503,7 @@ pub fn switch(ui: &Ui, right_center: Pos2, on: &mut bool, label: &str) -> bool {
         p.rect_stroke(
             r.expand(3.0),
             CornerRadius::same(13),
-            Stroke::new(1.5, TEXT),
+            Stroke::new(1.5, theme.text),
             StrokeKind::Middle,
         );
     }
@@ -471,17 +519,18 @@ pub fn choice(
     options: [&str; 2],
     widths: [f32; 2],
 ) -> bool {
+    let theme = Theme::current(ui.ctx());
     let (w, h) = (widths[0] + widths[1] + 6.0, 38.0);
     let r = Rect::from_min_size(right_center - vec2(w, h / 2.0), vec2(w, h));
     let left = Rect::from_min_size(r.min + vec2(3.0, 3.0), vec2(widths[0], h - 6.0));
     let right = Rect::from_min_size(left.right_top(), vec2(widths[1], h - 6.0));
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(14), RAISED);
+    p.rect_filled(r, CornerRadius::same(14), theme.raised);
     let t = ui
         .ctx()
         .animate_bool_with_time(Id::unique(("choice", title)), *on, 0.14);
     let knob = Rect::from_min_max(left.min.lerp(right.min, t), left.max.lerp(right.max, t));
-    p.rect_filled(knob, CornerRadius::same(11), TEXT);
+    p.rect_filled(knob, CornerRadius::same(11), theme.text);
     let mut changed = false;
     for (i, (cell, name)) in [left, right].into_iter().zip(options).enumerate() {
         let picked = *on == (i == 1);
@@ -490,11 +539,15 @@ pub fn choice(
         let spoken = name.to_owned();
         resp.widget_info(move || WidgetInfo::selected(Role::RadioButton, true, picked, &spoken));
         let near = if i == 1 { t } else { 1.0 - t };
-        let idle = if resp.hovered() { TEXT } else { MUTED };
+        let idle = if resp.hovered() {
+            theme.text
+        } else {
+            theme.muted
+        };
         text(name)
             .size(14.0)
             .weight(500.0)
-            .color(idle.lerp_to_gamma(BG, near))
+            .color(idle.lerp_to_gamma(theme.background, near))
             .at(p, cell.center(), Align2::CENTER_CENTER);
         // Клавиша Tab может увести за край прокрутки.
         if resp.gained_focus() && !ui.clip_rect().contains_rect(r) {
@@ -510,12 +563,13 @@ pub fn choice(
 }
 
 pub fn pin_cells(p: &Painter, y: f32, digits: &str, active: bool) {
+    let theme = Theme::current(p.ctx());
     let w = (FULL - 40.0) / 6.0;
     for i in 0..6 {
         let r = rect(X + i as f32 * (w + 8.0), y, w, 58.0);
         match digits.chars().nth(i) {
             Some(c) => {
-                p.rect_filled(r, CornerRadius::same(18), SURFACE);
+                p.rect_filled(r, CornerRadius::same(18), theme.surface);
                 text(&c.to_string()).size(24.0).weight(600.0).at(
                     p,
                     r.center(),
@@ -524,9 +578,9 @@ pub fn pin_cells(p: &Painter, y: f32, digits: &str, active: bool) {
             }
             None => {
                 let c = if active && i == digits.len() {
-                    TEXT
+                    theme.text
                 } else {
-                    RAISED
+                    theme.raised
                 };
                 p.rect_stroke(
                     r,
@@ -629,6 +683,7 @@ static ORDER: std::sync::LazyLock<Vec<(usize, usize)>> = std::sync::LazyLock::ne
 
 /// Квадрат из плиток белеет сверху вниз. Там, где плитка легла на цифры, они темнеют.
 pub fn progress(ui: &Ui, part: f32) {
+    let theme = Theme::current(ui.ctx());
     let r = square();
     let p = ui.painter();
     let t = ui
@@ -663,9 +718,9 @@ pub fn progress(ui: &Ui, part: f32) {
     };
     for &tile in ORDER.iter() {
         let (cell, round) = place(tile);
-        p.rect_filled(cell, round, SURFACE);
+        p.rect_filled(cell, round, theme.surface);
     }
-    let ink = digits(p, TEXT);
+    let ink = digits(p, theme.text);
     // Плитка вырастает из середины, поэтому между процентами тоже видно движение.
     const AT_ONCE: f32 = 3.0;
     let front = t * (ORDER.len() as f32 + AT_ONCE);
@@ -677,7 +732,7 @@ pub fn progress(ui: &Ui, part: f32) {
         let (cell, round) = place(tile);
         let size = 0.3 + 0.7 * grown;
         let cell = Rect::from_center_size(cell.center(), cell.size() * size);
-        p.rect_filled(cell, round * size, TEXT);
+        p.rect_filled(cell, round * size, theme.text);
         // Вместе с просветом: так тёмные цифры остаются цельными.
         let cover = if grown == 1.0 {
             cell.expand(GAP / 2.0)
@@ -685,23 +740,27 @@ pub fn progress(ui: &Ui, part: f32) {
             cell
         };
         if cover.intersects(ink) {
-            digits(&p.with_clip_rect(cover.intersect(p.clip_rect())), BG);
+            digits(
+                &p.with_clip_rect(cover.intersect(p.clip_rect())),
+                theme.background,
+            );
         }
     }
 }
 
 /// Ожидание: белый квадрат «дышит» радиусом скругления.
 pub fn waiting(ui: &Ui, label: &str) {
+    let theme = Theme::current(ui.ctx());
     let r = square();
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(36), SURFACE);
+    p.rect_filled(r, CornerRadius::same(36), theme.surface);
     let t = (ui.input(|i| i.time) * 2.4).sin() as f32 * 0.5 + 0.5;
     let c = r.center() - vec2(0.0, 28.0);
     let side = 84.0 + 20.0 * t;
     p.rect_filled(
         Rect::from_center_size(c, vec2(side, side)),
         CornerRadius::same((22.0 + 20.0 * (1.0 - t)) as u8),
-        TEXT,
+        theme.text,
     );
     text(label).size(22.0).weight(600.0).width(340.0).at(
         p,
@@ -713,27 +772,35 @@ pub fn waiting(ui: &Ui, label: &str) {
 }
 
 pub fn done(ui: &Ui, label: &str) {
+    let theme = Theme::current(ui.ctx());
     let r = square();
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(36), TEXT);
-    icon(p, Icon::Check, r.center() - vec2(0.0, 26.0), 112.0, BG);
-    text(label).size(22.0).weight(600.0).color(BG).at(
+    p.rect_filled(r, CornerRadius::same(36), theme.text);
+    icon(
         p,
-        r.center() + vec2(0.0, 68.0),
-        Align2::CENTER_CENTER,
+        Icon::Check,
+        r.center() - vec2(0.0, 26.0),
+        112.0,
+        theme.background,
     );
+    text(label)
+        .size(22.0)
+        .weight(600.0)
+        .color(theme.background)
+        .at(p, r.center() + vec2(0.0, 68.0), Align2::CENTER_CENTER);
 }
 
 pub fn failed(ui: &Ui, title: &str, message: &str) {
+    let theme = Theme::current(ui.ctx());
     let r = square();
     let p = ui.painter();
-    p.rect_filled(r, CornerRadius::same(36), SURFACE);
+    p.rect_filled(r, CornerRadius::same(36), theme.surface);
     text(title).size(28.0).weight(600.0).at(
         p,
         r.left_bottom() + vec2(28.0, -150.0),
         Align2::LEFT_BOTTOM,
     );
-    text(message).color(BAD).width(336.0).rows(5).at(
+    text(message).color(theme.error).width(336.0).rows(5).at(
         p,
         r.left_bottom() + vec2(28.0, -138.0),
         Align2::LEFT_TOP,
