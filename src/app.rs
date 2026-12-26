@@ -381,7 +381,7 @@ impl App {
                 ui::button(u, rect(X, 612.0, FULL, 56.0), "Отменить", Kind::Alt).then_some(Act::Stop)
             }
             Send::Failed(m) => {
-                ui::failed(u, m);
+                ui::failed(u, "Не получилось", m);
                 let half = (FULL - 12.0) / 2.0;
                 if ui::button(u, rect(X, 612.0, half, 56.0), "Назад", Kind::Alt) {
                     return Some(Act::Stop);
@@ -641,7 +641,7 @@ impl App {
                 ui::button(u, bottom, "Отменить", Kind::Alt).then_some(Act::CancelReceive)
             }
             Recv::Failed(m) => {
-                ui::failed(u, m);
+                ui::failed(u, "Не получилось", m);
                 if ui::button(u, rect(X, 612.0, half, 56.0), "Назад", Kind::Alt) {
                     return Some(Act::CancelReceive);
                 }

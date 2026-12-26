@@ -975,6 +975,8 @@ dependencies = [
  "arti-client",
  "axum",
  "base64 0.23.1",
+ "bitrix-pace",
+ "bitrix-ui",
  "blake3",
  "bytes",
  "chacha20poly1305",
@@ -1002,9 +1004,7 @@ dependencies = [
  "netdev",
  "ngrok",
  "nokhwa",
- "qrcode",
  "quinn",
- "quinn-proto",
  "rand 0.9.5",
  "rcgen",
  "rfd",
@@ -1014,8 +1014,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "shadcn-egui-core",
- "shadcn-egui-font-geist",
  "snow",
  "socket2",
  "spake2",
@@ -1038,6 +1036,23 @@ dependencies = [
  "winresource",
  "x25519-dalek",
  "zeroize",
+]
+
+[[package]]
+name = "bitrix-pace"
+version = "0.1.0"
+dependencies = [
+ "quinn-proto",
+]
+
+[[package]]
+name = "bitrix-ui"
+version = "0.1.0"
+dependencies = [
+ "egui",
+ "qrcode",
+ "shadcn-egui-core",
+ "shadcn-egui-font-geist",
 ]
 
 [[package]]
@@ -6697,9 +6712,6 @@ name = "qrcode"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d"
-dependencies = [
- "image",
-]
 
 [[package]]
 name = "quanta"

@@ -2,7 +2,7 @@
 
 mod app;
 mod scan;
-mod ui;
+use bitrix_ui as ui;
 
 use eframe::{egui, egui_wgpu::{WgpuSetup, wgpu}};
 

@@ -17,7 +17,7 @@ mod line_sim;
 mod nat_sim;
 pub mod p2p;
 pub mod people;
-mod pace;
+
 mod relay;
 pub mod sealed;
 pub mod share;

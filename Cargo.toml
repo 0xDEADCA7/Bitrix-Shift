@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+bitrix-pace = { path = "crates/bitrix-pace" }
+bitrix-ui = { path = "crates/bitrix-ui" }
 anyhow = "1.0.105"
 arboard = "3.7.0"
 argon2 = "0.6.0"
@@ -36,8 +38,6 @@ mime_guess = "2.0.5"
 netdev = "0.48.1"
 ngrok = "0.19.1"
 nokhwa = { version = "0.10.11", features = ["input-msmf"] }
-qrcode = "0.15.0"
-quinn-proto = { version = "0.11", default-features = false }
 quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls", "ring"] }
 rand = "0.9"
 rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
@@ -48,8 +48,6 @@ safelog = "0.10.2"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
-shadcn-egui-core = "0.12.0"
-shadcn-egui-font-geist = "0.12.0"
 snow = "0.10"
 socket2 = "0.6.7"
 spake2 = "0.4"
