@@ -764,3 +764,14 @@ pub fn app_icon(size: u32) -> egui::IconData {
         height: size,
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn icon_and_layout() {
+        let icon = app_icon(64);
+        assert_eq!(icon.rgba.len(), 64 * 64 * 4);
+        assert_eq!(square().width(), W - 2.0 * X);
+        assert!(Qr::new("https://example.org").is_some());
+    }
+}
