@@ -2,6 +2,8 @@
 
 Native egui 0.38 components from Bitrix. The crate provides the dark palette, Geist typography, vector icons, buttons, focus rings, switches, segmented controls, PIN cells, QR codes and transfer states. No web runtime is required.
 
+[Integration guide](GUIDE.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+
 ## Use in a Rust app
 
 Add the local dependency with `cargo add --path ../bitrix-ui` and use egui 0.38. Call `bitrix_ui::fonts(ctx)` once at startup. This installs the default font set with Geist first.
@@ -14,7 +16,7 @@ fn toolbar(ui: &egui::Ui) -> bool {
 }
 ```
 
-Coordinates are absolute egui points. Use a unique label per button within a UI scope. The full-screen helpers use the original 440 × 692 layout. Use the individual widgets for other sizes. Pass translated labels from the host application.
+Coordinates are absolute egui points. Give each visible text button a unique label across the context or use [explicit IDs for repeated rows](GUIDE.md#repeated-rows). The full-screen helpers use the original 440 × 692 layout. Use the individual widgets for other sizes. Pass translated labels from the host application.
 
 Run `cargo test --locked` to check layout, icon generation and QR encoding.
 
@@ -74,5 +76,16 @@ fn animate(ui: &egui::Ui, open: bool) {
     let area = rect(16.0 + 40.0 * t, 80.0, 100.0 + 60.0 * t, 44.0);
     let fill = Color32::GRAY.lerp_to_gamma(Color32::LIGHT_BLUE, t);
     ui.painter().rect_filled(area, 12, fill);
+}
+```
+
+## Dropdown
+
+Keep the index in your app state and use a stable, unique key. Open the list with a click, move with the arrow keys and press Enter to select. Escape dismisses the menu. Supply a valid initial index and enough width for your labels.
+
+```rust
+fn choose(ui: &egui::Ui, selected: &mut usize) -> bool {
+    bitrix_ui::dropdown(ui, "language", bitrix_ui::rect(20.0, 40.0, 192.0, 42.0),
+                        "Language", &["English", "Deutsch", "Polski"], selected)
 }
 ```
