@@ -1,0 +1,8 @@
+[package]
+name = "bitrix-pace"
+version = "0.1.0"
+edition = "2024"
+description = "Delivery-rate based congestion controller for Quinn"
+
+[dependencies]
+quinn-proto = { version = "0.11", default-features = false }

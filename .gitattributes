@@ -1,4 +1,4 @@
 * text=auto eol=lf
-tests/fixtures/** -text
+tests/samples/** -text
 *.ico binary
 *.png binary

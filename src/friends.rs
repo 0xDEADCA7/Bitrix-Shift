@@ -89,7 +89,7 @@ impl App {
                 return ui::button(u, bottom, "Отменить", Kind::Alt).then_some(Act::EndMeet);
             }
             Meet::Failed(e) => {
-                ui::failed(u, e);
+                ui::failed(u, "Не получилось", e);
                 return ui::button(u, bottom, "Назад", Kind::Alt).then_some(Act::EndMeet);
             }
             Meet::Invite(link) => {

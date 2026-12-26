@@ -12,8 +12,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use quinn::congestion::{Controller, ControllerFactory};
 use quinn_proto::RttEstimator;
+use quinn_proto::congestion::{Controller, ControllerFactory};
 
 /// Столько замеров скорости помним.
 const MEMORY: usize = 10;
@@ -49,7 +49,15 @@ struct Round {
 
 impl Round {
     fn new(start: Instant) -> Self {
-        Self { start, done: false, delivered: 0, lost: 0, rtt: Duration::ZERO, acks: 0, idle: false }
+        Self {
+            start,
+            done: false,
+            delivered: 0,
+            lost: 0,
+            rtt: Duration::ZERO,
+            acks: 0,
+            idle: false,
+        }
     }
 }
 
@@ -119,7 +127,11 @@ impl Pacer {
                 second = r;
             }
         }
-        if self.mode == Mode::Start || self.rates.len() < 3 { first } else { second }
+        if self.mode == Mode::Start || self.rates.len() < 3 {
+            first
+        } else {
+            second
+        }
     }
 
     fn floor(&self) -> u64 {
@@ -128,7 +140,10 @@ impl Pacer {
 
     /// Окно, при котором в пути `gain` объёмов линии.
     fn fit(&self, gain: f64) -> u64 {
-        let base = self.base.unwrap_or(Duration::from_millis(100)).as_secs_f64();
+        let base = self
+            .base
+            .unwrap_or(Duration::from_millis(100))
+            .as_secs_f64();
         ((self.rate() * base * gain) as u64 + 4 * self.mtu).max(self.floor())
     }
 
@@ -214,14 +229,20 @@ impl Pacer {
                 if self.turn == 0 && self.waits.1 >= CYCLE - PROBE {
                     let (sum, n) = std::mem::take(&mut self.waits);
                     let empty = sum / n < self.base.unwrap_or(sum).mul_f64(1.12);
-                    self.boost = if empty && !careful { self.boost * 1.25 } else { self.boost * 0.95 }.clamp(1.0, 4.0);
+                    self.boost = if empty && !careful {
+                        self.boost * 1.25
+                    } else {
+                        self.boost * 0.95
+                    }
+                    .clamp(1.0, 4.0);
                 }
-                let gain = self.boost * match (self.turn < PROBE, careful || crowded) {
-                    (true, false) => 1.5,
-                    (false, false) => 1.25,
-                    (true, true) => 1.25 / (1.0 - self.noise),
-                    (false, true) => 1.02 / (1.0 - self.noise),
-                };
+                let gain = self.boost
+                    * match (self.turn < PROBE, careful || crowded) {
+                        (true, false) => 1.5,
+                        (false, false) => 1.25,
+                        (true, true) => 1.25 / (1.0 - self.noise),
+                        (false, true) => 1.02 / (1.0 - self.noise),
+                    };
                 self.window = self.fit(gain);
                 if now - self.fresh > REFRESH && !r.idle {
                     self.mode = Mode::Drain(0);
@@ -233,7 +254,14 @@ impl Pacer {
 }
 
 impl Controller for Pacer {
-    fn on_ack(&mut self, now: Instant, sent: Instant, bytes: u64, app_limited: bool, _: &RttEstimator) {
+    fn on_ack(
+        &mut self,
+        now: Instant,
+        sent: Instant,
+        bytes: u64,
+        app_limited: bool,
+        _: &RttEstimator,
+    ) {
         let r = &mut self.round;
         r.delivered += bytes;
         r.rtt += now - sent;
@@ -282,5 +310,19 @@ impl Controller for Pacer {
 
     fn into_any(self: Box<Self>) -> Box<dyn Any> {
         self
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reset_keeps_updated_mtu() {
+        let now = Instant::now();
+        let mut c = Arc::new(Pace).build(now, 1200);
+        assert_eq!(c.window(), 32 * 1200);
+        c.on_mtu_update(1400);
+        c.on_congestion_event(now, now, true, 1200);
+        assert_eq!(c.window(), 32 * 1400);
+        assert_eq!(c.clone_box().window(), c.window());
     }
 }

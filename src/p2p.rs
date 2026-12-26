@@ -256,7 +256,7 @@ fn transport(fast: bool) -> Arc<quinn::TransportConfig> {
     t.time_threshold(1.5);
     t.packet_threshold(6);
     if fast {
-        t.congestion_controller_factory(Arc::new(crate::pace::Pace));
+        t.congestion_controller_factory(Arc::new(bitrix_pace::Pace));
     } else {
         t.congestion_controller_factory(Arc::new(quinn::congestion::CubicConfig::default()));
     }
