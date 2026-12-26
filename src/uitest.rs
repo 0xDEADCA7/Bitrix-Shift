@@ -614,7 +614,20 @@ fn language_switch() {
     for lang in LANGUAGES {
         h.get_by_label(t("Настройки")).click();
         settle(&mut h);
-        h.get_by_label(lang.name()).click();
+        h.get_by_label(t("Язык")).click();
+        settle(&mut h);
+        h.hover_at(egui::pos2(5.0, 5.0));
+        settle(&mut h);
+        if lang == Language::En {
+            shot(&mut h, "language-menu");
+            h.key_press(egui::Key::ArrowDown);
+            settle(&mut h);
+            h.key_press(egui::Key::Enter);
+        } else {
+            h.get_by_label(lang.name()).click();
+        }
+        settle(&mut h);
+        h.hover_at(egui::pos2(5.0, 5.0));
         settle(&mut h);
         assert_eq!(h.state().cfg.language, lang);
         let _ = h.get_by_label(lang.translate("Скрывать IP"));
@@ -625,8 +638,12 @@ fn language_switch() {
         h.get_by_label(t("Настройки")).click();
         settle(&mut h);
         let _ = h.get_by_label(lang.translate("Создать ссылку"));
+        h.hover_at(egui::pos2(5.0, 5.0));
+        settle(&mut h);
         shot(&mut h, &format!("{}-send", lang.code()));
         h.get_by_label(t("Получить")).click();
+        settle(&mut h);
+        h.hover_at(egui::pos2(5.0, 5.0));
         settle(&mut h);
         shot(&mut h, &format!("{}-receive", lang.code()));
         h.get_by_label(t("Отправить")).click();
