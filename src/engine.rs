@@ -286,7 +286,7 @@ impl Engine {
                     From::Contact(c) => {
                         let status = |s: &str| set(Recv::Connecting(s.into()));
                         let (mut client, token) = Box::pin(Client::call(&c, &nat, hide_ip, status)).await?;
-                        let route = client.route.replacen("Через", "через", 1).replacen("По ", "по ", 1);
+                        let route = crate::i18n::t(&client.route).replacen("Через", "через", 1).replacen("По ", "по ", 1);
                         client.route = format!("{}, {route}", c.title());
                         Box::pin(accept(client, &mut rx, &set, &mut loading)).await?;
                         people.lock().unwrap().people.took(&c.id, token);
@@ -669,7 +669,7 @@ async fn receive_torrent(
             }
         };
         // Имена зашифрованы и станут известны после скачивания.
-        let one = Remote { name: "Зашифрованный архив".into(), size: m.size };
+        let one = Remote { name: crate::i18n::t("Зашифрованный архив").into(), size: m.size };
         (Some(key), Manifest { files: vec![one] })
     } else {
         set(Recv::Connecting("Ищем раздающих".into()));

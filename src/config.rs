@@ -31,6 +31,7 @@ impl Default for Privacy {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    pub language: crate::i18n::Language,
     pub nat: NatOptions,
     pub privacy: Privacy,
     pub downloads: PathBuf,
@@ -43,6 +44,7 @@ impl Default for Config {
     fn default() -> Self {
         let base = dirs::download_dir().or_else(dirs::home_dir).unwrap_or_default();
         Self {
+            language: Default::default(),
             nat: NatOptions::default(),
             privacy: Privacy::default(),
             downloads: base.join("Bitrix"),

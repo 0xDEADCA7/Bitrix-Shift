@@ -112,7 +112,7 @@ impl Contact {
     }
 
     pub fn title(&self) -> &str {
-        if self.name.is_empty() { "Без имени" } else { &self.name }
+        if self.name.is_empty() { crate::i18n::t("Без имени") } else { &self.name }
     }
 
     pub fn rename(&mut self, name: &str) {

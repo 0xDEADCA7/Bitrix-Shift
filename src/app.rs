@@ -6,6 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use bitrix::i18n::t;
 use bitrix::{
     client::Note,
     config::{self, Config},
@@ -151,9 +152,9 @@ fn eta(left: u64, speed: f64) -> String {
     }
     let s = (left as f64 / speed).ceil() as u64;
     match s {
-        0..60 => format!("{s} с"),
-        60..3600 => format!("{} мин", s.div_ceil(60)),
-        _ => format!("{} ч {} мин", s / 3600, s % 3600 / 60),
+        0..60 => format!("{s} {}", t("с")),
+        60..3600 => format!("{} {}", s.div_ceil(60), t("мин")),
+        _ => format!("{} {} {} {}", s / 3600, t("ч"), s % 3600 / 60, t("мин")),
     }
 }
 
@@ -185,9 +186,11 @@ impl App {
         // Проверки не должны задеть настоящий список контактов.
         #[cfg(test)]
         let engine = Engine::with_book(move || ctx.request_repaint(), uitest::book())?;
+        let cfg = if cfg!(test) { Config::default() } else { Config::load() };
+        cfg.language.activate();
         let mut app = Self {
             engine,
-            cfg: Config::load(),
+            cfg,
             tab: Tab::Send,
             back: Tab::Send,
             jump: false,
@@ -253,7 +256,7 @@ impl App {
     fn pick(&self, ctx: &egui::Context) {
         let (tx, c) = (self.tx.clone(), ctx.clone());
         std::thread::spawn(move || {
-            let Some(paths) = rfd::FileDialog::new().set_title("Файлы для отправки").pick_files() else { return };
+            let Some(paths) = rfd::FileDialog::new().set_title(t("Файлы для отправки")).pick_files() else { return };
             let list = paths
                 .into_iter()
                 .map(|path| {
@@ -278,7 +281,7 @@ impl App {
                         // Одинаковые имена у получателя неразличимы.
                         self.items.retain(|x| x.path != i.path);
                         if self.items.iter().any(|x| x.name.eq_ignore_ascii_case(&i.name)) {
-                            self.notice = Some(format!("Файл с именем «{}» уже есть", i.name));
+                            self.notice = Some(t("Файл с именем «{}» уже есть").replace("{}", &i.name));
                             continue;
                         }
                         self.items.push(i);
@@ -316,7 +319,7 @@ impl App {
         ui::mark(u.painter(), rect(X, 17.0, 22.0, 22.0));
         let mut act = None;
         let mut x = 66.0;
-        for (tab, label) in [(Tab::Send, "Отправить"), (Tab::Receive, "Получить")] {
+        for (tab, label) in [(Tab::Send, t("Отправить")), (Tab::Receive, t("Получить"))] {
             let on = self.tab == tab;
             let t = ctx.animate_bool_with_time(Id::unique(("tab", label)), on, 0.15);
             let r = text(label)
@@ -336,7 +339,7 @@ impl App {
         }
         let at = |i: f32| rect(W - 16.0 - 36.0 * (3.0 - i), 10.0, 36.0, 36.0);
         let ink = if self.tab == Tab::People { TEXT } else { MUTED };
-        if ui::icon_button(u, at(-1.0), Icon::People, "Контакты", BG, ink) {
+        if ui::icon_button(u, at(-1.0), Icon::People, t("Контакты"), BG, ink) {
             // Из карточки — к списку, из списка — на прежний экран.
             if self.tab != Tab::People {
                 self.back = if self.tab == Tab::Settings { self.back } else { self.tab };
@@ -353,7 +356,7 @@ impl App {
             u.painter().rect_filled(dot, CornerRadius::same(3), TEXT);
         }
         let ink = if self.tab == Tab::Settings { TEXT } else { MUTED };
-        if ui::icon_button(u, at(0.0), Icon::Settings, "Настройки", BG, ink) {
+        if ui::icon_button(u, at(0.0), Icon::Settings, t("Настройки"), BG, ink) {
             // Повторное нажатие возвращает на прежний экран.
             (self.tab, self.back) = match self.tab {
                 Tab::Settings => (self.back, self.back),
@@ -362,10 +365,10 @@ impl App {
             };
             self.notice = None;
         }
-        if ui::icon_button(u, at(1.0), Icon::Minimize, "Свернуть", BG, MUTED) {
+        if ui::icon_button(u, at(1.0), Icon::Minimize, t("Свернуть"), BG, MUTED) {
             ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
         }
-        if ui::icon_button(u, at(2.0), Icon::Close, "Закрыть", BG, MUTED) {
+        if ui::icon_button(u, at(2.0), Icon::Close, t("Закрыть"), BG, MUTED) {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
         act
@@ -377,22 +380,22 @@ impl App {
         match &v.send {
             Send::Idle => self.compose(u, v),
             Send::Starting(label) => {
-                ui::waiting(u, label);
-                ui::button(u, rect(X, 612.0, FULL, 56.0), "Отменить", Kind::Alt).then_some(Act::Stop)
+                ui::waiting(u, t(label));
+                ui::button(u, rect(X, 612.0, FULL, 56.0), t("Отменить"), Kind::Alt).then_some(Act::Stop)
             }
             Send::Failed(m) => {
-                ui::failed(u, "Не получилось", m);
+                ui::failed(u, t("Не получилось"), t(m));
                 let half = (FULL - 12.0) / 2.0;
-                if ui::button(u, rect(X, 612.0, half, 56.0), "Назад", Kind::Alt) {
+                if ui::button(u, rect(X, 612.0, half, 56.0), t("Назад"), Kind::Alt) {
                     return Some(Act::Stop);
                 }
-                ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Повторить", Kind::Main).then_some(Act::Share)
+                ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Повторить"), Kind::Main).then_some(Act::Share)
             }
             Send::Unclean(list) => {
                 let p = u.painter().clone();
                 p.rect_filled(square(), CornerRadius::same(36), SURFACE);
-                text("Не очистились").size(28.0).weight(600.0).at(&p, pos2(X + 28.0, 106.0), Align2::LEFT_CENTER);
-                let n = format!("{}, метаданные останутся внутри", plural_files(list.len()));
+                text(t("Не очистились")).size(28.0).weight(600.0).at(&p, pos2(X + 28.0, 106.0), Align2::LEFT_CENTER);
+                let n = t("{}, метаданные останутся внутри").replace("{}", &plural_files(list.len()));
                 text(&n).color(MUTED).width(FULL - 56.0).at(&p, pos2(X + 28.0, 138.0), Align2::LEFT_CENTER);
                 let area = rect(X + 28.0, 168.0, FULL - 56.0, 264.0);
                 let mut child = u.new_child(egui::UiBuilder::new().max_rect(area));
@@ -403,19 +406,19 @@ impl App {
                         let p = u.painter().clone();
                         let leaf = name.rsplit('/').next().unwrap_or(name);
                         text(leaf).weight(500.0).width(r.width()).at(&p, r.left_top() + vec2(0.0, 2.0), Align2::LEFT_TOP);
-                        text(why).size(14.0).color(MUTED).width(r.width()).rows(2).at(&p, r.left_top() + vec2(0.0, 22.0), Align2::LEFT_TOP);
+                        text(t(why)).size(14.0).color(MUTED).width(r.width()).rows(2).at(&p, r.left_top() + vec2(0.0, 22.0), Align2::LEFT_TOP);
                     }
                 });
-                text("Уберите эти файлы или отправьте их как есть")
+                text(t("Уберите эти файлы или отправьте их как есть"))
                     .color(MUTED)
                     .width(FULL - 8.0)
                     .rows(2)
                     .at(&p, pos2(X + 4.0, 486.0), Align2::LEFT_CENTER);
                 let half = (FULL - 12.0) / 2.0;
-                if ui::button(u, rect(X, 612.0, half, 56.0), "Отправить так", Kind::Alt) {
+                if ui::button(u, rect(X, 612.0, half, 56.0), t("Отправить так"), Kind::Alt) {
                     return Some(Act::ShareDirty);
                 }
-                ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Назад", Kind::Main).then_some(Act::Stop)
+                ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Назад"), Kind::Main).then_some(Act::Stop)
             }
             Send::Live(l) => self.live(u, l),
         }
@@ -425,23 +428,23 @@ impl App {
         let ctx = u.ctx().clone();
         let sq = square();
         let hovering = ctx.input(|i| !i.raw.hovered_files.is_empty());
-        let t = ctx.animate_bool_with_time(Id::unique("drop"), hovering, 0.15);
+        let hover_progress = ctx.animate_bool_with_time(Id::unique("drop"), hovering, 0.15);
         let p = u.painter().clone();
         if self.items.is_empty() || hovering {
-            let resp = ui::hit(u, "drop", sq, "Выбрать файлы", true);
+            let resp = ui::hit(u, "drop", sq, t("Выбрать файлы"), true);
             let glow = ctx.animate_bool_with_time(Id::unique("glow"), resp.hovered(), 0.15);
-            p.rect_filled(sq, CornerRadius::same(36), SURFACE.lerp_to_gamma(RAISED, glow * 0.4).lerp_to_gamma(TEXT, t));
+            p.rect_filled(sq, CornerRadius::same(36), SURFACE.lerp_to_gamma(RAISED, glow * 0.4).lerp_to_gamma(TEXT, hover_progress));
             ui::focus(u, &resp, 36);
             let c = sq.center() - vec2(0.0, 28.0);
-            let side = 104.0 + 12.0 * t;
+            let side = 104.0 + 12.0 * hover_progress;
             p.rect_filled(
                 Rect::from_center_size(c, vec2(side, side)),
                 CornerRadius::same(32),
-                TEXT.lerp_to_gamma(BG, t),
+                TEXT.lerp_to_gamma(BG, hover_progress),
             );
-            ui::icon(&p, Icon::Plus, c, 40.0, BG.lerp_to_gamma(TEXT, t));
-            let label = if hovering { "Отпустите" } else if self.adding { "Считаем" } else { "Перетащите файлы" };
-            text(label).size(22.0).weight(600.0).color(TEXT.lerp_to_gamma(BG, t)).at(
+            ui::icon(&p, Icon::Plus, c, 40.0, BG.lerp_to_gamma(TEXT, hover_progress));
+            let label = if hovering { t("Отпустите") } else if self.adding { t("Считаем") } else { t("Перетащите файлы") };
+            text(label).size(22.0).weight(600.0).color(TEXT.lerp_to_gamma(BG, hover_progress)).at(
                 &p,
                 c + vec2(0.0, 94.0),
                 Align2::CENTER_CENTER,
@@ -454,7 +457,7 @@ impl App {
             let total: u64 = self.items.iter().map(|i| i.size).sum();
             let count: usize = self.items.iter().map(|i| i.files).sum();
             summary(&p, total, count);
-            if ui::icon_button(u, rect(X + FULL - 76.0, 80.0, 52.0, 52.0), Icon::Plus, "Добавить файлы", RAISED, TEXT) {
+            if ui::icon_button(u, rect(X + FULL - 76.0, 80.0, 52.0, 52.0), Icon::Plus, t("Добавить файлы"), RAISED, TEXT) {
                 self.pick(&ctx);
             }
             let rows: Vec<_> = self.items.iter().map(|i| (i.name.clone(), i.size, i.files)).collect();
@@ -470,15 +473,15 @@ impl App {
             let r = rect(X, 460.0, FULL, 64.0);
             ui::row(u, r);
             friends::pattern(&p, Rect::from_min_size(r.min + vec2(16.0, 12.0), vec2(40.0, 40.0)), c, TEXT);
-            friends::line(&p, r, c.title(), "Получатель", 250.0);
-            if ui::icon_button(u, rect(r.right() - 52.0, r.top() + 12.0, 40.0, 40.0), Icon::Close, "Отправить по ссылке", RAISED, TEXT) {
+            friends::line(&p, r, c.title(), t("Получатель"), 250.0);
+            if ui::icon_button(u, rect(r.right() - 52.0, r.top() + 12.0, 40.0, 40.0), Icon::Close, t("Отправить по ссылке"), RAISED, TEXT) {
                 self.to = None;
             }
             let mut act = None;
             if let Some(on) = self.direct(u, rect(X, 536.0, FULL, 64.0), c) {
                 act = Some(Act::Edit(c.id.clone(), Change::Direct(on)));
             }
-            if ui::button(u, rect(X, 612.0, FULL, 56.0), "Отправить", kind) {
+            if ui::button(u, rect(X, 612.0, FULL, 56.0), t("Отправить"), kind) {
                 act = Some(Act::Share);
             }
             self.toast(u);
@@ -488,6 +491,7 @@ impl App {
         self.to = None;
         let hidden = self.cfg.privacy.hide_ip;
         for (i, (ch, ic, label)) in TILES.into_iter().enumerate() {
+            let label = t(label);
             let r = rect(X + i as f32 * 80.0, 460.0, 72.0, 72.0);
             let resp = ui::hit(u, ("tile", label), r, label, true);
             let on = ctx.animate_bool_with_time(resp.id.with("on"), self.channel == ch, 0.15);
@@ -497,7 +501,7 @@ impl App {
             ui::icon(&p, ic, r.center_top() + vec2(0.0, 25.0), 24.0, ink);
             text(label).size(12.0).weight(500.0).color(ink).at(&p, r.center_top() + vec2(0.0, 53.0), Align2::CENTER_CENTER);
             if resp.clicked() && off {
-                self.notice = Some("Включено «Скрывать IP»".into());
+                self.notice = Some(t("Включено «Скрывать IP»").into());
             } else if resp.clicked() {
                 self.channel = ch;
                 self.notice = None;
@@ -505,16 +509,16 @@ impl App {
         }
         let r = rect(X, 544.0, FULL, 56.0);
         ui::row(u, r);
-        text("PIN-код").weight(500.0).at(&p, r.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER);
-        if ui::switch(u, r.right_center() - vec2(20.0, 0.0), &mut self.cfg.pin, "Защита PIN-кодом") {
+        text(t("PIN-код")).weight(500.0).at(&p, r.left_center() + vec2(20.0, 0.0), Align2::LEFT_CENTER);
+        if ui::switch(u, r.right_center() - vec2(20.0, 0.0), &mut self.cfg.pin, t("Защита PIN-кодом")) {
             save(&self.cfg);
         }
-        if ui::button(u, rect(X, 612.0, FULL, 56.0), "Создать ссылку", kind) {
+        if ui::button(u, rect(X, 612.0, FULL, 56.0), t("Создать ссылку"), kind) {
             if self.channel == Channel::Ngrok && self.ngrok.trim().is_empty() {
                 self.tab = Tab::Settings;
                 self.back = Tab::Send;
                 self.jump = true;
-                self.notice = Some("Для Ngrok нужен токен".into());
+                self.notice = Some(t("Для Ngrok нужен токен").into());
                 return None;
             }
             return Some(Act::Share);
@@ -542,7 +546,7 @@ impl App {
         u.ctx().request_repaint_after(left);
         let r = rect(X + 16.0, 448.0 - 16.0 - 48.0, FULL - 32.0, 48.0);
         u.painter().rect_filled(r, CornerRadius::same(20), RAISED);
-        text(n).weight(500.0).color(BAD).width(r.width() - 32.0).at(u.painter(), r.center(), Align2::CENTER_CENTER);
+        text(t(n)).weight(500.0).color(BAD).width(r.width() - 32.0).at(u.painter(), r.center(), Align2::CENTER_CENTER);
     }
 
     fn live(&mut self, u: &mut Ui, l: &Live) -> Option<Act> {
@@ -551,49 +555,49 @@ impl App {
         let p = u.painter().clone();
         let half = (FULL - 12.0) / 2.0;
         let who = l.share.audience();
-        let mut wait = "Ждём получателя";
+        let mut wait = t("Ждём получателя");
         match &who {
             Audience::Nobody => {}
-            Audience::Looking => wait = "Получатель выбирает",
-            Audience::Left => wait = "Загрузка прервана",
-            Audience::Lost => wait = "Получатель пропал",
+            Audience::Looking => wait = t("Получатель выбирает"),
+            Audience::Left => wait = t("Загрузка прервана"),
+            Audience::Lost => wait = t("Получатель пропал"),
             Audience::Loading(f) => {
                 self.meter.update(f.done);
                 self.show_code = false;
                 ui::progress(u, f.done as f32 / f.total.max(1) as f32);
                 let first = if f.people > 1 {
-                    ("Получатели", f.people.to_string())
+                    (t("Получатели"), f.people.to_string())
                 } else if let Some((ready, all)) = f.ready {
-                    ("Файлы", format!("{ready} из {all}"))
+                    (t("Файлы"), format!("{ready} {} {all}", t("из")))
                 } else {
-                    ("Файл", f.file.rsplit('/').next().unwrap_or_default().to_owned())
+                    (t("Файл"), f.file.rsplit('/').next().unwrap_or_default().to_owned())
                 };
                 let last = if f.quiet {
-                    ("Связь", "получатель молчит".to_owned())
+                    (t("Связь"), t("получатель молчит").to_owned())
                 } else if f.done >= f.total {
-                    ("Осталось", "проверка".to_owned())
+                    (t("Осталось"), t("проверка").to_owned())
                 } else {
-                    ("Осталось", eta(f.total - f.done, self.meter.speed))
+                    (t("Осталось"), eta(f.total - f.done, self.meter.speed))
                 };
-                facts(&p, &[first, ("Скорость", format!("{}/с", human(self.meter.speed as u64))), last]);
-                return ui::button(u, rect(X, 612.0, FULL, 56.0), "Отменить", Kind::Alt).then_some(Act::Stop);
+                facts(&p, &[first, (t("Скорость"), format!("{}/{}", human(self.meter.speed as u64), t("с"))), last]);
+                return ui::button(u, rect(X, 612.0, FULL, 56.0), t("Отменить"), Kind::Alt).then_some(Act::Stop);
             }
             Audience::Finished if !self.show_code => {
-                ui::done(u, "Файлы отправлены");
+                ui::done(u, t("Файлы отправлены"));
                 text(&format!("{}, {}", plural_files(l.share.files.len()), human(l.share.total())))
                     .weight(500.0)
                     .at(&p, pos2(X + 4.0, 530.0), Align2::LEFT_CENTER);
                 if l.to.is_some() {
-                    let done = ui::button(u, rect(X, 612.0, FULL, 56.0), "Готово", Kind::Main);
+                    let done = ui::button(u, rect(X, 612.0, FULL, 56.0), t("Готово"), Kind::Main);
                     if done {
                         self.to = None;
                     }
                     return done.then_some(Act::Stop);
                 }
-                if ui::button(u, rect(X, 612.0, half, 56.0), "Показать код", Kind::Alt) {
+                if ui::button(u, rect(X, 612.0, half, 56.0), t("Показать код"), Kind::Alt) {
                     self.show_code = true;
                 }
-                return ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Готово", Kind::Main)
+                return ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Готово"), Kind::Main)
                     .then_some(Act::Stop);
             }
             Audience::Finished => {}
@@ -605,18 +609,18 @@ impl App {
             friends::pattern(&p, at, c, TEXT);
             text(c.title()).size(22.0).weight(600.0).width(340.0).at(&p, pos2(sq.center().x, at.bottom() + 44.0), Align2::CENTER_CENTER);
             facts(&p, &[
-                ("Файлы", format!("{}, {}", plural_files(l.share.files.len()), human(l.share.total()))),
-                ("Путь", l.note.clone()),
+                (t("Файлы"), format!("{}, {}", plural_files(l.share.files.len()), human(l.share.total()))),
+                (t("Путь"), t(&l.note).to_owned()),
             ]);
             text(wait).weight(500.0).width(half).at(&p, pos2(X, 631.0), Align2::LEFT_CENTER);
-            text("Bitrix нужен открытым").size(14.0).color(MUTED).width(half).at(&p, pos2(X, 651.0), Align2::LEFT_CENTER);
-            return ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Остановить", Kind::Alt).then_some(Act::Stop);
+            text(t("Bitrix нужен открытым")).size(14.0).color(MUTED).width(half).at(&p, pos2(X, 651.0), Align2::LEFT_CENTER);
+            return ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Остановить"), Kind::Alt).then_some(Act::Stop);
         }
         self.code_and_link(u, &l.link);
         match &l.share.pin {
             Some(pin) => ui::pin_cells(&p, 528.0, pin, false),
             None => {
-                text("Без PIN-кода. Файлы откроет любой, у кого есть ссылка")
+                text(t("Без PIN-кода. Файлы откроет любой, у кого есть ссылка"))
                     .color(MUTED)
                     .width(FULL - 8.0)
                     .rows(2)
@@ -624,8 +628,8 @@ impl App {
             }
         }
         text(wait).weight(500.0).width(half).at(&p, pos2(X, 631.0), Align2::LEFT_CENTER);
-        text(&l.note).size(14.0).color(MUTED).width(half).at(&p, pos2(X, 651.0), Align2::LEFT_CENTER);
-        ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Остановить", Kind::Alt).then_some(Act::Stop)
+        text(t(&l.note)).size(14.0).color(MUTED).width(half).at(&p, pos2(X, 651.0), Align2::LEFT_CENTER);
+        ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Остановить"), Kind::Alt).then_some(Act::Stop)
     }
 
     // ---------------------------------------------------------- получение
@@ -637,15 +641,15 @@ impl App {
         match &v.recv {
             Recv::Idle => self.find(u, v),
             Recv::Connecting(label) => {
-                ui::waiting(u, label);
-                ui::button(u, bottom, "Отменить", Kind::Alt).then_some(Act::CancelReceive)
+                ui::waiting(u, t(label));
+                ui::button(u, bottom, t("Отменить"), Kind::Alt).then_some(Act::CancelReceive)
             }
             Recv::Failed(m) => {
-                ui::failed(u, "Не получилось", m);
-                if ui::button(u, rect(X, 612.0, half, 56.0), "Назад", Kind::Alt) {
+                ui::failed(u, t("Не получилось"), t(m));
+                if ui::button(u, rect(X, 612.0, half, 56.0), t("Назад"), Kind::Alt) {
                     return Some(Act::CancelReceive);
                 }
-                ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Повторить", Kind::Main).then_some(Act::Connect)
+                ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Повторить"), Kind::Main).then_some(Act::Connect)
             }
             Recv::Pin { error, busy } => self.ask_pin(u, error.as_deref(), *busy),
             Recv::Offer { manifest, route } => {
@@ -653,18 +657,18 @@ impl App {
                 summary(&p, manifest.total(), manifest.files.len());
                 let rows: Vec<_> = manifest.files.iter().map(|f| (f.name.clone(), f.size, 1)).collect();
                 file_list(u, &rows, false);
-                text(route).weight(500.0).width(FULL - 8.0).at(&p, pos2(X + 4.0, 496.0), Align2::LEFT_CENTER);
+                text(t(route)).weight(500.0).width(FULL - 8.0).at(&p, pos2(X + 4.0, 496.0), Align2::LEFT_CENTER);
                 let r = rect(X, 544.0, FULL, 56.0);
                 ui::row(u, r);
                 ui::icon(&p, Icon::Folder, r.left_center() + vec2(30.0, 0.0), 20.0, MUTED);
                 text(&folder(&self.cfg.downloads)).width(210.0).at(&p, r.left_center() + vec2(52.0, 0.0), Align2::LEFT_CENTER);
-                if small(u, rect(r.right() - 100.0, r.top() + 8.0, 92.0, 40.0), "Изменить", true) {
+                if small(u, rect(r.right() - 100.0, r.top() + 8.0, 92.0, 40.0), t("Изменить"), true) {
                     let from = self.cfg.downloads.clone();
                     self.background(u.ctx(), move || {
                         rfd::FileDialog::new().set_directory(from).pick_folder().map(Reply::Folder)
                     });
                 }
-                ui::button(u, bottom, "Скачать", Kind::Main).then_some(Act::Download)
+                ui::button(u, bottom, t("Скачать"), Kind::Main).then_some(Act::Download)
             }
             Recv::Loading { manifest, progress } => {
                 u.ctx().request_repaint_after(Duration::from_millis(100));
@@ -676,29 +680,29 @@ impl App {
                 let name = manifest.files[i].name.rsplit('/').next().unwrap_or_default().to_owned();
                 facts(&p, &[
                     match progress.counted() {
-                        Some(ready) => ("Файлы", format!("{ready} из {}", manifest.files.len())),
-                        None => ("Файл", name),
+                        Some(ready) => (t("Файлы"), format!("{ready} {} {}", t("из"), manifest.files.len())),
+                        None => (t("Файл"), name),
                     },
-                    ("Скорость", format!("{}/с", human(self.meter.speed as u64))),
+                    (t("Скорость"), format!("{}/{}", human(self.meter.speed as u64), t("с"))),
                     match progress.noted() {
-                        Note::Fine => ("Осталось", eta(total.saturating_sub(done), self.meter.speed)),
-                        Note::Checking => ("Осталось", "проверка".into()),
-                        Note::Reconnecting => ("Связь", "восстанавливаем".into()),
-                        Note::Alone => ("Связь", "ждём отправителя".into()),
+                        Note::Fine => (t("Осталось"), eta(total.saturating_sub(done), self.meter.speed)),
+                        Note::Checking => (t("Осталось"), t("проверка").into()),
+                        Note::Reconnecting => (t("Связь"), t("восстанавливаем").into()),
+                        Note::Alone => (t("Связь"), t("ждём отправителя").into()),
                     },
                 ]);
-                ui::button(u, bottom, "Отменить", Kind::Alt).then_some(Act::CancelReceive)
+                ui::button(u, bottom, t("Отменить"), Kind::Alt).then_some(Act::CancelReceive)
             }
             Recv::Done { files, total, dir } => {
-                ui::done(u, "Файлы получены");
+                ui::done(u, t("Файлы получены"));
                 text(&format!("{}, {}", plural_files(files.len()), human(*total)))
                     .weight(500.0)
                     .at(&p, pos2(X + 4.0, 520.0), Align2::LEFT_CENTER);
                 text(&folder(dir)).color(MUTED).at(&p, pos2(X + 4.0, 542.0), Align2::LEFT_CENTER);
-                if ui::button(u, rect(X, 612.0, half, 56.0), "Готово", Kind::Alt) {
+                if ui::button(u, rect(X, 612.0, half, 56.0), t("Готово"), Kind::Alt) {
                     return Some(Act::CancelReceive);
                 }
-                if ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), "Открыть папку", Kind::Main) {
+                if ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Открыть папку"), Kind::Main) {
                     open_folder(dir);
                 }
                 None
@@ -741,16 +745,16 @@ impl App {
         let toggle = Rect::from_center_size(sq.center(), vec2(182.0, 48.0));
         if self.camera.is_none() {
             self.preview = None;
-            if ui::button(u, toggle, "Включить камеру", Kind::Main) {
+            if ui::button(u, toggle, t("Включить камеру"), Kind::Main) {
                 let c = ctx.clone();
                 self.notice = None;
                 self.camera = Some(Camera::start(move || c.request_repaint()));
             }
         } else {
             if self.preview.is_none() {
-                text("Включаем камеру").at(&p, sq.center(), Align2::CENTER_CENTER);
+                text(t("Включаем камеру")).at(&p, sq.center(), Align2::CENTER_CENTER);
             }
-            if ui::icon_button(u, rect(sq.right() - 64.0, sq.top() + 24.0, 40.0, 40.0), Icon::Close, "Выключить камеру", RAISED, TEXT) {
+            if ui::icon_button(u, rect(sq.right() - 64.0, sq.top() + 24.0, 40.0, 40.0), Icon::Close, t("Выключить камеру"), RAISED, TEXT) {
                 self.camera = None;
             }
         }
@@ -759,7 +763,7 @@ impl App {
         ui::row(u, r);
         let edit = egui::TextEdit::singleline(&mut self.link)
             .id(Id::unique("link"))
-            .hint_text(egui::RichText::new("Вставьте ссылку").color(MUTED))
+            .hint_text(egui::RichText::new(t("Вставьте ссылку")).color(MUTED))
             .font(egui::FontId::proportional(15.0))
             .text_color(TEXT)
             .frame(egui::Frame::NONE)
@@ -767,25 +771,25 @@ impl App {
             .align(Align2::LEFT_CENTER);
         let field = u.put(rect(r.left() + 20.0, r.top() + 14.0, 264.0, 28.0), edit);
         let enter = field.lost_focus() && ctx.input(|i| i.key_pressed(Key::Enter));
-        if ui::icon_button(u, rect(r.right() - 96.0, r.top() + 8.0, 40.0, 40.0), Icon::Image, "QR из картинки", RAISED, TEXT) {
+        if ui::icon_button(u, rect(r.right() - 96.0, r.top() + 8.0, 40.0, 40.0), Icon::Image, t("QR из картинки"), RAISED, TEXT) {
             self.background(&ctx, || {
-                let f = rfd::FileDialog::new().add_filter("Картинки", &["png", "jpg", "jpeg", "webp", "bmp"]).pick_file()?;
+                let f = rfd::FileDialog::new().add_filter(t("Картинки"), &["png", "jpg", "jpeg", "webp", "bmp"]).pick_file()?;
                 Some(Reply::Link(scan::from_file(&f).map_err(|e| format!("{e:#}"))))
             });
         }
-        if ui::icon_button(u, rect(r.right() - 48.0, r.top() + 8.0, 40.0, 40.0), Icon::Paste, "Вставить из буфера", RAISED, TEXT) {
+        if ui::icon_button(u, rect(r.right() - 48.0, r.top() + 8.0, 40.0, 40.0), Icon::Paste, t("Вставить из буфера"), RAISED, TEXT) {
             self.background(&ctx, || Some(Reply::Link(scan::from_clipboard().map_err(|e| format!("{e:#}")))));
         }
 
         let r = rect(X, 528.0, FULL, 72.0);
         if let Some(n) = &self.notice {
-            text(n).color(BAD).width(FULL - 8.0).rows(2).at(&p, r.left_center() + vec2(4.0, 0.0), Align2::LEFT_CENTER);
+            text(t(n)).color(BAD).width(FULL - 8.0).rows(2).at(&p, r.left_center() + vec2(4.0, 0.0), Align2::LEFT_CENTER);
         } else if let Some(who) = v.people.list.iter().find(|p| p.calls()) {
             let c = &who.contact;
-            let resp = ui::hit(u, "calls", r, "Получить от контакта", true);
+            let resp = ui::hit(u, "calls", r, t("Получить от контакта"), true);
             ui::plate(u, &resp, 20, SURFACE);
             friends::pattern(&p, Rect::from_min_size(r.min + vec2(16.0, 16.0), vec2(40.0, 40.0)), c, TEXT);
-            friends::line(&p, r, c.title(), "Передаёт файлы", 300.0);
+            friends::line(&p, r, c.title(), t("Передаёт файлы"), 300.0);
             if resp.clicked() {
                 act = Some(Act::Call(c.id.clone()));
             }
@@ -801,7 +805,7 @@ impl App {
             p.rect_filled(rect(r.left() + 16.0, r.top() + 16.0, 40.0, 40.0), CornerRadius::same(13), RAISED);
             ui::icon(&p, Icon::Lan, r.left_center() + vec2(36.0, 0.0), 20.0, TEXT);
             text(&n.name).weight(500.0).width(300.0).at(&p, r.left_center() + vec2(70.0, -10.0), Align2::LEFT_CENTER);
-            text("В вашей сети, нужен PIN-код")
+            text(t("В вашей сети, нужен PIN-код"))
                 .color(MUTED)
                 .width(300.0)
                 .at(&p, r.left_center() + vec2(70.0, 11.0), Align2::LEFT_CENTER);
@@ -811,7 +815,7 @@ impl App {
             }
         } else {
             let hidden = self.cfg.privacy.hide_ip;
-            text(if hidden { "Включено «Скрывать IP»: открываются ссылки Tor и Ngrok" } else { "Устройства с Bitrix в вашей сети появятся здесь" })
+            text(if hidden { t("Включено «Скрывать IP»: открываются ссылки Tor и Ngrok") } else { t("Устройства с Bitrix в вашей сети появятся здесь") })
                 .color(MUTED)
                 .width(FULL - 8.0)
                 .rows(2)
@@ -819,7 +823,7 @@ impl App {
         }
         let ready = !self.link.trim().is_empty();
         let kind = if ready { Kind::Main } else { Kind::Off };
-        if ui::button(u, rect(X, 612.0, FULL, 56.0), "Подключиться", kind) || (enter && ready) {
+        if ui::button(u, rect(X, 612.0, FULL, 56.0), t("Подключиться"), kind) || (enter && ready) {
             act = Some(Act::Connect);
         }
         act
@@ -827,16 +831,16 @@ impl App {
 
     fn ask_pin(&mut self, u: &mut Ui, error: Option<&str>, busy: bool) -> Option<Act> {
         let p = u.painter().clone();
-        text("Введите PIN-код").size(28.0).weight(600.0).at(&p, pos2(X + 4.0, 85.0), Align2::LEFT_CENTER);
+        text(t("Введите PIN-код")).size(28.0).weight(600.0).at(&p, pos2(X + 4.0, 85.0), Align2::LEFT_CENTER);
         // Новая ошибка очищает поле один раз, дальше человек вводит заново.
         if error.is_some() && !self.pin_shown_error && !busy {
             self.pin.clear();
             self.pin_shown_error = true;
         }
         let (hint, ink) = match (error, busy) {
-            (_, true) => ("Проверяем", MUTED),
-            (Some(e), _) => (e, BAD),
-            _ => ("Его знает отправитель", MUTED),
+            (_, true) => (t("Проверяем"), MUTED),
+            (Some(e), _) => (t(e), BAD),
+            _ => (t("Его знает отправитель"), MUTED),
         };
         text(hint).color(ink).at(&p, pos2(X + 4.0, 114.0), Align2::LEFT_CENTER);
         ui::pin_cells(&p, 150.0, &self.pin, !busy);
@@ -861,15 +865,15 @@ impl App {
             let r = rect(X + (i % 3) as f32 * (w + 12.0), 288.0 + (i / 3) as f32 * 98.0, w, 86.0);
             match k {
                 "x" => {
-                    let resp = ui::hit(u, "pin-cancel", r, "Отмена", true);
+                    let resp = ui::hit(u, "pin-cancel", r, t("Отмена"), true);
                     ui::plate(u, &resp, 24, BG);
-                    text("Отмена").weight(500.0).color(MUTED).at(&p, r.center(), Align2::CENTER_CENTER);
+                    text(t("Отмена")).weight(500.0).color(MUTED).at(&p, r.center(), Align2::CENTER_CENTER);
                     if resp.clicked() {
                         return Some(Act::CancelReceive);
                     }
                 }
                 "<" => {
-                    let resp = ui::hit(u, "pin-back", r, "Стереть", true);
+                    let resp = ui::hit(u, "pin-back", r, t("Стереть"), true);
                     ui::plate(u, &resp, 24, BG);
                     ui::icon(&p, Icon::Back, r.center(), 28.0, TEXT);
                     back |= resp.clicked() && !busy;
@@ -910,31 +914,47 @@ impl App {
         // Полоса не заходит на скруглённый угол окна.
         let bar = rect(0.0, 64.0, W - 6.0, H - 64.0 - 28.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).scroll_bar_rect(bar).show(&mut child, |u| {
+            let (bar, _) = u.allocate_exact_size(vec2(W - 6.0, 52.0), Sense::hover());
+            text(t("Язык")).weight(500.0).at(u.painter(), pos2(X + 4.0, bar.center().y), Align2::LEFT_CENTER);
+            for (i, lang) in bitrix::i18n::LANGUAGES.into_iter().enumerate() {
+                let r = rect(X + FULL - 250.0 + 51.0 * i as f32, bar.top() + 7.0, 46.0, 38.0);
+                let resp = ui::hit(u, ("language", i), r, lang.name(), true).on_hover_text(lang.name());
+                let selected = self.cfg.language == lang;
+                ui::plate(u, &resp, 13, if selected { TEXT } else { SURFACE });
+                text(&lang.code().to_uppercase()).weight(600.0).color(if selected { BG } else { TEXT })
+                    .at(u.painter(), r.center(), Align2::CENTER_CENTER);
+                if resp.clicked() {
+                    self.cfg.language = lang;
+                    lang.activate();
+                    changed = true;
+                    u.ctx().request_repaint();
+                }
+            }
             let s = &mut self.cfg.privacy;
-            let card = group(u, "Приватность", 3.0 * ROW);
-            changed |= option(u, card, 0, "Чистить метаданные", "Автор, место съёмки, камера, даты", &mut s.clean);
-            changed |= option(u, card, 1, "Скрывать имена файлов", "Вместо них 1.jpg, 2.pdf", &mut s.hide_names);
-            changed |= option(u, card, 2, "Скрывать IP", "Всё через Tor, остальное выключено", &mut s.hide_ip);
-            let card = group(u, "Доступ", 2.0 * ROW);
-            changed |= option(u, card, 0, "Видимость в сети", "Соседи найдут вас без ссылки", &mut s.visible);
-            changed |= option(u, card, 1, "Открывать в браузере", "В сети и Ngrok это без шифрования", &mut s.browser);
+            let card = group(u, t("Приватность"), 3.0 * ROW);
+            changed |= option(u, card, 0, t("Чистить метаданные"), t("Автор, место съёмки, камера, даты"), &mut s.clean);
+            changed |= option(u, card, 1, t("Скрывать имена файлов"), t("Вместо них 1.jpg, 2.pdf"), &mut s.hide_names);
+            changed |= option(u, card, 2, t("Скрывать IP"), t("Всё через Tor, остальное выключено"), &mut s.hide_ip);
+            let card = group(u, t("Доступ"), 2.0 * ROW);
+            changed |= option(u, card, 0, t("Видимость в сети"), t("Соседи найдут вас без ссылки"), &mut s.visible);
+            changed |= option(u, card, 1, t("Открывать в браузере"), t("В сети и Ngrok это без шифрования"), &mut s.browser);
             let dark = s.hide_ip;
 
             let n = &mut self.cfg.nat;
-            let card = group(u, "Передача", 2.0 * ROW);
-            let names = ["Стандартный", "Быстрый"];
-            changed |= pick(u, card, 0, "Алгоритм", "P2P и BitTorrent", &mut n.fast, names, [112.0, 84.0]);
-            let hint = if self.cfg.batch { "Проверка в конце" } else { "Проверка каждого" };
-            let names = ["По одному", "Все сразу"];
-            changed |= pick(u, card, 1, "Файлы", hint, &mut self.cfg.batch, names, [96.0, 92.0]);
+            let card = group(u, t("Передача"), 2.0 * ROW);
+            let names = [t("Стандартный"), t("Быстрый")];
+            changed |= pick(u, card, 0, t("Алгоритм"), t("P2P и BitTorrent"), &mut n.fast, names, [112.0, 84.0]);
+            let hint = if self.cfg.batch { t("Проверка в конце") } else { t("Проверка каждого") };
+            let names = [t("По одному"), t("Все сразу")];
+            changed |= pick(u, card, 1, t("Файлы"), hint, &mut self.cfg.batch, names, [96.0, 92.0]);
 
             let card = group(u, "P2P", 6.0 * ROW);
             check = network(u, card, &v.nat, dark);
-            changed |= option(u, card, 1, "IPv6 напрямую", "Без NAT, если есть у обоих", &mut n.ipv6);
-            changed |= option(u, card, 2, "UPnP", "Роутер сам открывает порт", &mut n.upnp);
-            changed |= option(u, card, 3, "NAT-PMP и PCP", "То же для других роутеров", &mut n.natpmp);
-            changed |= option(u, card, 4, "UDP hole punching", "Встречные пакеты через STUN", &mut n.punch);
-            changed |= option(u, card, 5, "Подбор портов", "Для симметричного NAT", &mut n.predict);
+            changed |= option(u, card, 1, t("IPv6 напрямую"), t("Без NAT, если есть у обоих"), &mut n.ipv6);
+            changed |= option(u, card, 2, "UPnP", t("Роутер сам открывает порт"), &mut n.upnp);
+            changed |= option(u, card, 3, t("NAT-PMP и PCP"), t("То же для других роутеров"), &mut n.natpmp);
+            changed |= option(u, card, 4, "UDP hole punching", t("Встречные пакеты через STUN"), &mut n.punch);
+            changed |= option(u, card, 5, t("Подбор портов"), t("Для симметричного NAT"), &mut n.predict);
 
             let card = group(u, "Ngrok", ROW);
             self.token(u, card);
@@ -955,7 +975,7 @@ impl App {
         let edit = egui::TextEdit::singleline(&mut self.ngrok)
             .id(Id::unique("ngrok"))
             .password(true)
-            .hint_text(egui::RichText::new("Вставьте токен").color(MUTED))
+            .hint_text(egui::RichText::new(t("Вставьте токен")).color(MUTED))
             .font(egui::FontId::proportional(15.0))
             .text_color(TEXT)
             .frame(egui::Frame::NONE)
@@ -969,7 +989,7 @@ impl App {
         }
         let (hint, ink) = match &self.notice {
             Some(n) => (n.as_str(), BAD),
-            None => ("Он есть на dashboard.ngrok.com", MUTED),
+            None => (t("Он есть на dashboard.ngrok.com"), MUTED),
         };
         text(hint).size(14.0).color(ink).width(card.width() - 48.0).at(&p, pos2(left, card.center().y + 13.0), Align2::LEFT_CENTER);
         if !field.has_focus() && self.ngrok != self.ngrok_saved {
@@ -1138,8 +1158,9 @@ fn group(u: &mut Ui, title: &str, h: f32) -> Rect {
 fn option(u: &Ui, card: Rect, i: usize, title: &str, hint: &str, on: &mut bool) -> bool {
     let y = card.top() + ROW * (i as f32 + 0.5);
     let left = card.left() + 24.0;
-    text(title).weight(500.0).at(u.painter(), pos2(left, y - 10.0), Align2::LEFT_CENTER);
-    text(hint).size(14.0).color(MUTED).at(u.painter(), pos2(left, y + 11.0), Align2::LEFT_CENTER);
+    let width = card.width() - 48.0 - 56.0;
+    text(title).width(width).weight(500.0).at(u.painter(), pos2(left, y - 10.0), Align2::LEFT_CENTER);
+    text(hint).width(width).rows(2).size(14.0).color(MUTED).at(u.painter(), pos2(left, y + 11.0), Align2::LEFT_CENTER);
     ui::switch(u, pos2(card.right() - 24.0, y), on, title)
 }
 
@@ -1156,32 +1177,33 @@ fn pick(
 ) -> bool {
     let y = card.top() + ROW * (i as f32 + 0.5);
     let left = card.left() + 24.0;
-    text(title).weight(500.0).at(u.painter(), pos2(left, y - 10.0), Align2::LEFT_CENTER);
-    text(hint).size(14.0).color(MUTED).at(u.painter(), pos2(left, y + 11.0), Align2::LEFT_CENTER);
+    let width = card.width() - 48.0 - widths[0] - widths[1] - 16.0;
+    text(title).width(width).weight(500.0).at(u.painter(), pos2(left, y - 10.0), Align2::LEFT_CENTER);
+    text(hint).width(width).rows(2).size(14.0).color(MUTED).at(u.painter(), pos2(left, y + 11.0), Align2::LEFT_CENTER);
     ui::choice(u, pos2(card.right() - 24.0, y), on, title, names, widths)
 }
 
 /// Первая строка карточки P2P: что показала проверка сети.
 fn network(u: &Ui, card: Rect, nat: &NatCheck, dark: bool) -> bool {
     let (title, hint, ink) = match nat {
-        _ if dark => ("Проверка выключена", "Включено «Скрывать IP»".to_owned(), MUTED),
-        NatCheck::Unknown => ("Сеть не проверена", "Узнайте, что сработает".to_owned(), MUTED),
-        NatCheck::Busy => ("Проверяем", "Обычно до пяти секунд".into(), MUTED),
-        NatCheck::Failed(e) => ("Проверка не удалась", e.clone(), BAD),
+        _ if dark => (t("Проверка выключена"), t("Включено «Скрывать IP»").to_owned(), MUTED),
+        NatCheck::Unknown => (t("Сеть не проверена"), t("Узнайте, что сработает").to_owned(), MUTED),
+        NatCheck::Busy => (t("Проверяем"), t("Обычно до пяти секунд").into(), MUTED),
+        NatCheck::Failed(e) => (t("Проверка не удалась"), t(e).to_owned(), BAD),
         NatCheck::Ready(r) => {
             let title = match r.kind {
-                _ if r.open_port() => "Порт на роутере открыт",
-                NatKind::Cone | NatKind::Symmetric if !r.meet && !r.ipv6 => "Прямой путь закрыт",
-                NatKind::Open => "Прямой внешний адрес",
-                NatKind::Cone => "NAT пробивается",
-                NatKind::Symmetric => "Симметричный NAT",
-                NatKind::Blocked => "UDP закрыт",
-                NatKind::Unknown => "STUN выключен",
+                _ if r.open_port() => t("Порт на роутере открыт"),
+                NatKind::Cone | NatKind::Symmetric if !r.meet && !r.ipv6 => t("Прямой путь закрыт"),
+                NatKind::Open => t("Прямой внешний адрес"),
+                NatKind::Cone => t("NAT пробивается"),
+                NatKind::Symmetric => t("Симметричный NAT"),
+                NatKind::Blocked => t("UDP закрыт"),
+                NatKind::Unknown => t("STUN выключен"),
             };
             let ways = [(r.upnp, "UPnP"), (r.natpmp, "NAT-PMP"), (r.ipv6, "IPv6")];
             let mut parts: Vec<_> = r.external.iter().map(|a| a.ip().to_string()).collect();
             parts.extend(ways.iter().filter(|x| x.0).map(|x| x.1.to_owned()));
-            (title, if parts.is_empty() { "Внешний адрес не найден".into() } else { parts.join(", ") }, MUTED)
+            (title, if parts.is_empty() { t("Внешний адрес не найден").into() } else { parts.join(", ") }, MUTED)
         }
     };
     let y = card.top() + ROW / 2.0;
@@ -1192,7 +1214,7 @@ fn network(u: &Ui, card: Rect, nat: &NatCheck, dark: bool) -> bool {
     u.interact(r, Id::unique("nat-hint"), Sense::hover()).on_hover_text(&hint);
     let b = rect(card.right() - 24.0 - 100.0, y - 20.0, 100.0, 40.0);
     let free = !dark && !matches!(nat, NatCheck::Busy);
-    small(u, b, "Проверить", free)
+    small(u, b, t("Проверить"), free)
 }
 fn summary(p: &egui::Painter, total: u64, count: usize) {
     text(&human(total)).size(44.0).weight(600.0).width(270.0).at(p, pos2(X + 28.0, 108.0), Align2::LEFT_CENTER);
@@ -1222,7 +1244,7 @@ fn file_list(u: &mut Ui, rows: &[(String, u64, usize)], removable: bool) -> Opti
             let hover = removable && (resp.hovered() || resp.contains_pointer());
             let right = if hover {
                 let x = rect(r.right() - 36.0, r.top() + 10.0, 36.0, 36.0);
-                let b = ui::hit(u, ("remove", i), x, "Убрать", true);
+                let b = ui::hit(u, ("remove", i), x, t("Убрать"), true);
                 ui::plate(u, &b, 12, RAISED);
                 ui::icon(&p, Icon::Close, x.center(), 18.0, TEXT);
                 if b.clicked() {

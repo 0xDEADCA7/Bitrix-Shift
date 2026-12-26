@@ -806,9 +806,9 @@ async fn pin(
 
 pub fn pin_message(left: u32, wait: u64) -> String {
     if wait > 0 {
-        format!("Слишком много попыток. Подождите {wait} с")
+        format!("{} {wait} {}", crate::i18n::t("Слишком много попыток. Подождите"), crate::i18n::t("с"))
     } else {
-        format!("Неверный PIN-код. Осталось попыток: {left}")
+        format!("{}: {left}", crate::i18n::t("Неверный PIN-код. Осталось попыток"))
     }
 }
 

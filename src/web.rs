@@ -1,8 +1,9 @@
 //! Страница для телефона и любого браузера. Работает и без JavaScript.
 
+use crate::i18n::{active, t};
 use crate::{human, plural_files, share::{Manifest, random_id}};
 
-const HEAD: &str = r##"<!doctype html><html lang="ru"><head><meta charset="utf-8">
+const HEAD: &str = r##"<!doctype html><html lang="LANG"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A0A0A"><title>Bitrix</title><style>
 *{box-sizing:border-box;margin:0}
 body{background:#0A0A0A;color:#F4F4F4;font:500 16px/21px Geist,system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
@@ -43,12 +44,16 @@ pub fn percent(s: &str) -> String {
 
 /// Возвращает HTML и nonce для CSP.
 pub fn pin(token: &str, error: Option<&str>) -> (String, String) {
+    let open = escape(t("Открыть"));
+    let aria = escape(t("PIN-код из шести цифр"));
+    let title = escape(t("Введите PIN-код"));
+    let head = HEAD.replacen("LANG", active().code(), 1);
     let nonce = random_id();
     let err = escape(error.unwrap_or_default());
     let html = format!(
-        r##"{HEAD}<form method="post" action="/s/{token}/pin"><div class="mid"><h1>Введите PIN-код</h1>
-<div class="pin"><i></i><i></i><i></i><i></i><i></i><i></i><input name="pin" aria-label="PIN-код из шести цифр" inputmode="numeric" pattern="[0-9]{{6}}" maxlength="6" required autofocus autocomplete="one-time-code"></div>
-<p class="err" role="alert">{err}</p></div><button>Открыть</button></form></main>
+        r##"{head}<form method="post" action="/s/{token}/pin"><div class="mid"><h1>{title}</h1>
+<div class="pin"><i></i><i></i><i></i><i></i><i></i><i></i><input name="pin" aria-label="{aria}" inputmode="numeric" pattern="[0-9]{{6}}" maxlength="6" required autofocus autocomplete="one-time-code"></div>
+<p class="err" role="alert">{err}</p></div><button>{open}</button></form></main>
 <script nonce="{nonce}">document.documentElement.classList.add('js');const p=document.querySelector('input'),c=[...document.querySelectorAll('.pin i')];
 function d(){{p.value=p.value.replace(/\D/g,'').slice(0,6);c.forEach((e,i)=>{{e.textContent=p.value[i]||'';e.className=p.value[i]?'on':i==p.value.length?'at':''}})}}
 p.addEventListener('input',()=>{{d();if(p.value.length==6)p.form.submit()}});d()</script></body></html>"##
@@ -58,10 +63,13 @@ p.addEventListener('input',()=>{{d();if(p.value.length==6)p.form.submit()}});d()
 
 /// Раздачу остановили, а страница ещё открыта.
 pub fn closed() -> (String, String) {
-    (format!(r##"{HEAD}<div class="mid"><h1>Раздача остановлена</h1></div></main></body></html>"##), random_id())
+    let closed = escape(t("Раздача остановлена"));
+    let head = HEAD.replacen("LANG", active().code(), 1);
+    (format!(r##"{head}<div class="mid"><h1>{closed}</h1></div></main></body></html>"##), random_id())
 }
 
 pub fn files(token: &str, m: &Manifest) -> (String, String) {
+    let head = HEAD.replacen("LANG", active().code(), 1);
     let mut rows = String::new();
     for (i, f) in m.files.iter().enumerate() {
         rows += &format!(
@@ -71,7 +79,7 @@ pub fn files(token: &str, m: &Manifest) -> (String, String) {
         );
     }
     let html = format!(
-        r##"{HEAD}<h1 class="sum">{}</h1><p class="cnt">{}</p>{rows}</main></body></html>"##,
+        r##"{head}<h1 class="sum">{}</h1><p class="cnt">{}</p>{rows}</main></body></html>"##,
         human(m.total()),
         plural_files(m.files.len())
     );

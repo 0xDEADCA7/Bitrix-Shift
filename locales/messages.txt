@@ -1,0 +1,341 @@
+Язык|Language|Sprache|Język|Мова
+Отправить|Send|Senden|Wyślij|Надіслати
+Получить|Receive|Empfangen|Odbierz|Отримати
+Контакты|Contacts|Kontakte|Kontakty|Контакти
+Настройки|Settings|Einstellungen|Ustawienia|Налаштування
+Свернуть|Minimize|Minimieren|Minimalizuj|Згорнути
+Закрыть|Close|Schließen|Zamknij|Закрити
+Сеть|LAN|LAN|LAN|Мережа
+Считать|Count|Zählen|Policz|Порахувати
+Считаем|Counting|Zähle Dateien|Liczenie|Рахуємо
+Выбрать файлы|Choose files|Dateien wählen|Wybierz pliki|Вибрати файли
+Перетащите файлы|Drop files here|Dateien hier ablegen|Upuść pliki tutaj|Перетягніть файли
+Отпустите|Drop here|Loslassen|Upuść|Відпустіть
+Файлы для отправки|Files to send|Zu sendende Dateien|Pliki do wysłania|Файли для надсилання
+Добавить файлы|Add files|Dateien hinzufügen|Dodaj pliki|Додати файли
+Добавить|Add|Hinzufügen|Dodaj|Додати
+Убрать|Remove|Entfernen|Usuń|Прибрати
+Создать ссылку|Create link|Link erstellen|Utwórz link|Створити посилання
+Защита PIN-кодом|PIN protection|PIN-Schutz|Ochrona PIN|Захист PIN-кодом
+PIN-код|PIN|PIN|PIN|PIN-код
+Введите PIN-код|Enter PIN|PIN eingeben|Wpisz PIN|Введіть PIN-код
+Его знает отправитель|Ask the sender|Beim Absender erfragen|Zapytaj nadawcę|Запитайте у відправника
+Стереть|Erase|Löschen|Wymaż|Стерти
+Отмена|Cancel|Abbruch|Anuluj|Скасувати
+Отменить|Cancel|Abbrechen|Anuluj|Скасувати
+Не получилось|Something went wrong|Fehler|Nie udało się|Не вдалося
+Не очистились|Could not clean|Bereinigung fehlgeschlagen|Nie oczyszczono|Не вдалося очистити
+Уберите эти файлы или отправьте их как есть|Remove these files or send as is|Dateien entfernen oder unverändert senden|Usuń te pliki lub wyślij bez zmian|Приберіть ці файли або надішліть як є
+Отправить так|Send as is|So senden|Wyślij mimo to|Надіслати як є
+Отправить по ссылке|Send via link|Per Link senden|Wyślij przez link|Надіслати за посиланням
+Получатель|Recipient|Empfänger|Odbiorca|Отримувач
+Получатели|Recipients|Empfänger|Odbiorcy|Отримувачі
+Ждём получателя|Waiting for recipient|Warte auf Empfänger|Oczekiwanie na odbiorcę|Чекаємо на отримувача
+Получатель выбирает|Choosing files|Dateiauswahl|Wybieranie plików|Отримувач вибирає
+Загрузка прервана|Download interrupted|Unterbrochen|Pobieranie przerwane|Завантаження перервано
+Получатель пропал|Recipient offline|Empfänger offline|Brak odbiorcy|Немає зв’язку
+Файлы|Files|Dateien|Pliki|Файли
+Файл|File|Datei|Plik|Файл
+Связь|Connection|Verbindung|Połączenie|Зв’язок
+получатель молчит|no response|keine Antwort|brak odpowiedzi|отримувач не відповідає
+Осталось|Time left|Restzeit|Pozostało|Залишилось
+проверка|verifying|wird geprüft|weryfikacja|перевірка
+восстанавливаем|reconnecting|erneuter Aufbau|ponowne łączenie|відновлюємо
+ждём отправителя|waiting for sender|warte auf Absender|oczekiwanie na nadawcę|чекаємо на відправника
+Скорость|Speed|Tempo|Prędkość|Швидкість
+Файлы отправлены|Files sent|Dateien gesendet|Pliki wysłane|Файли надіслано
+Файлы получены|Files received|Dateien empfangen|Pliki odebrane|Файли отримано
+Готово|Done|Fertig|Gotowe|Готово
+Показать код|Show code|Code anzeigen|Pokaż kod|Показати код
+Путь|Route|Weg|Trasa|Шлях
+Остановить|Stop|Stoppen|Zatrzymaj|Зупинити
+Скопировано|Copied|Kopiert|Skopiowano|Скопійовано
+Скопировать ссылку|Copy link|Link kopieren|Kopiuj link|Копіювати посилання
+Без PIN-кода. Файлы откроет любой, у кого есть ссылка|No PIN. Anyone with the link can open the files|Ohne PIN hat jeder mit dem Link Zugriff|Bez PIN-u każdy z linkiem ma dostęp do plików|Без PIN-коду файли відкриє кожен, хто має посилання
+Повторить|Retry|Wiederholen|Ponów|Повторити
+Назад|Back|Zurück|Wstecz|Назад
+Открыть папку|Open folder|Ordner öffnen|Otwórz folder|Відкрити папку
+Изменить|Change|Ändern|Zmień|Змінити
+Скачать|Download|Herunterladen|Pobierz|Завантажити
+Включаем камеру|Starting camera|Kamera startet|Włączanie kamery|Вмикаємо камеру
+Включить камеру|Start camera|Kamera starten|Włącz kamerę|Увімкнути камеру
+Выключить камеру|Stop camera|Kamera stoppen|Wyłącz kamerę|Вимкнути камеру
+Вставьте ссылку|Paste a link|Link einfügen|Wklej link|Вставте посилання
+Вставить из буфера|Paste|Einfügen|Wklej|Вставити з буфера
+QR из картинки|Scan QR from image|QR aus Bild|QR z obrazu|QR із зображення
+Картинки|Images|Bilder|Obrazy|Зображення
+Подключиться|Connect|Verbinden|Połącz|Підключитися
+Получить от контакта|Receive from contact|Von Kontakt empfangen|Odbierz od kontaktu|Отримати від контакту
+Передаёт файлы|Sending files|Sendet Dateien|Wysyła pliki|Надсилає файли
+В вашей сети, нужен PIN-код|On your LAN, PIN required|Im lokalen Netz, PIN erforderlich|W sieci lokalnej, wymagany PIN|У вашій мережі, потрібен PIN-код
+Устройства с Bitrix в вашей сети появятся здесь|Bitrix devices on your network will appear here|Bitrix-Geräte im Netzwerk erscheinen hier|Tu pojawią się urządzenia z Bitrix w sieci lokalnej|Тут з’являться пристрої з Bitrix у вашій мережі
+Включено «Скрывать IP»: открываются ссылки Tor и Ngrok|IP hidden. Only Tor and Ngrok links work|IP verborgen. Nur Tor- und Ngrok-Links verfügbar|IP ukryte. Działają tylko linki Tor i Ngrok|IP приховано. Доступні посилання Tor і Ngrok
+Включено «Скрывать IP»|Hide IP is on|IP wird verborgen|Ukrywanie IP włączone|IP приховано
+Проверяем|Checking|Prüfung läuft|Sprawdzanie|Перевіряємо
+Приватность|Privacy|Privatsphäre|Prywatność|Приватність
+Чистить метаданные|Remove metadata|Metadaten entfernen|Usuń metadane|Видаляти метадані
+Автор, место съёмки, камера, даты|Author, location, camera, dates|Autor, Ort, Kamera, Datum|Autor, miejsce, aparat, daty|Автор, місце зйомки, камера, дати
+Скрывать имена файлов|Hide file names|Dateinamen verbergen|Ukrywaj nazwy plików|Приховувати назви файлів
+Вместо них 1.jpg, 2.pdf|Use 1.jpg, 2.pdf instead|Stattdessen 1.jpg, 2.pdf|Zastąp je 1.jpg, 2.pdf|Замість них 1.jpg, 2.pdf
+Скрывать IP|Hide IP|IP verbergen|Ukrywaj IP|Приховувати IP
+Всё через Tor, остальное выключено|Tor only. All other channels disabled|Nur Tor, alle anderen Kanäle aus|Tylko Tor, inne kanały wyłączone|Лише Tor, решту вимкнено
+Доступ|Access|Zugriff|Dostęp|Доступ
+Видимость в сети|Network visibility|Im Netzwerk sichtbar|Widoczność w sieci|Видимість у мережі
+Соседи найдут вас без ссылки|Nearby users can find you without a link|Im LAN auch ohne Link auffindbar|W sieci znajdą Cię bez linku|Сусіди знайдуть вас без посилання
+Открывать в браузере|Allow browser access|Browserzugriff|Dostęp w przeglądarce|Відкривати у браузері
+В сети и Ngrok это без шифрования|LAN and Ngrok without E2EE|LAN und Ngrok ohne E2E-Schutz|LAN i Ngrok bez szyfrowania E2E|LAN і Ngrok без E2E-шифрування
+Передача|Transfer|Übertragung|Transfer|Передача
+Алгоритм|Algorithm|Algorithmus|Algorytm|Алгоритм
+Стандартный|Standard|Standard|Standard|Стандартний
+Быстрый|Fast|Schnell|Szybki|Швидкий
+P2P и BitTorrent|P2P and BitTorrent|P2P und BitTorrent|P2P i BitTorrent|P2P і BitTorrent
+Проверка в конце|Verify at end|Am Ende prüfen|Sprawdź na końcu|Перевірка в кінці
+Проверка каждого|Verify each|Einzeln prüfen|Sprawdź każdy|Перевірка кожного
+По одному|One by one|Einzeln|Pojedynczo|По одному
+Все сразу|All at once|Alle|Razem|Усі разом
+IPv6 напрямую|Direct IPv6|Direktes IPv6|Bezpośrednie IPv6|Прямий IPv6
+Без NAT, если есть у обоих|No NAT if both use IPv6|Ohne NAT bei IPv6 auf beiden Seiten|Bez NAT, gdy obie strony mają IPv6|Без NAT, якщо є в обох
+Роутер сам открывает порт|Router opens the port automatically|Router öffnet den Port automatisch|Router sam otwiera port|Роутер сам відкриває порт
+NAT-PMP и PCP|NAT-PMP and PCP|NAT-PMP und PCP|NAT-PMP i PCP|NAT-PMP і PCP
+То же для других роутеров|Same for other routers|Ebenso für andere Router|Tak samo dla innych routerów|Так само для інших роутерів
+Встречные пакеты через STUN|Exchange packets via STUN|Paketaustausch per STUN|Wymiana pakietów przez STUN|Зустрічні пакети через STUN
+Подбор портов|Port prediction|Portvorhersage|Przewidywanie portów|Підбір портів
+Для симметричного NAT|For symmetric NAT|Für symmetrisches NAT|Dla symetrycznego NAT|Для симетричного NAT
+Для Ngrok нужен токен|Ngrok requires a token|Ngrok benötigt ein Token|Ngrok wymaga tokenu|Для Ngrok потрібен токен
+Вставьте токен|Paste token|Token einfügen|Wklej token|Вставте токен
+Он есть на dashboard.ngrok.com|Get it at dashboard.ngrok.com|Unter dashboard.ngrok.com|Znajdziesz go na dashboard.ngrok.com|Він є на dashboard.ngrok.com
+Проверить|Check|Prüfen|Sprawdź|Перевірити
+Проверка выключена|Check disabled|Prüfung aus|Test wyłączony|Перевірку вимкнено
+Сеть не проверена|Network untested|Netz ungeprüft|Sieć niesprawdzona|Мережу не перевірено
+Узнайте, что сработает|Check available routes|Wege prüfen|Sprawdź dostępne trasy|Дізнайтеся, що спрацює
+Обычно до пяти секунд|Usually under 5 seconds|Meist unter 5 Sekunden|Zwykle do 5 sekund|Зазвичай до п’яти секунд
+Проверка не удалась|Check failed|Prüfung fehlgeschlagen|Test nieudany|Помилка перевірки
+Порт на роутере открыт|Router port open|Router-Port offen|Port routera otwarty|Порт роутера відкрито
+Прямой путь закрыт|Direct route blocked|Direkter Weg blockiert|Brak trasy bezpośredniej|Прямий шлях закрито
+Прямой внешний адрес|Public IP address|Öffentliche IP|Publiczny adres IP|Публічна IP-адреса
+NAT пробивается|NAT traversal possible|NAT-Durchquerung möglich|Możliwe przejście przez NAT|Можна обійти NAT
+Симметричный NAT|Symmetric NAT|Symmetrisches NAT|Symetryczny NAT|Симетричний NAT
+UDP закрыт|UDP blocked|UDP gesperrt|UDP zablokowany|UDP заблоковано
+STUN выключен|STUN disabled|STUN aus|STUN wyłączony|STUN вимкнено
+Внешний адрес не найден|No public address found|Keine öffentliche IP|Brak adresu publicznego|Зовнішню адресу не знайдено
+Bitrix нужен открытым|Keep Bitrix open|Bitrix geöffnet lassen|Nie zamykaj Bitrix|Не закривайте Bitrix
+P2P с контактом|P2P with contact|P2P mit Kontakt|P2P z kontaktem|P2P з контактом
+Tor и P2P|Tor and P2P|Tor und P2P|Tor i P2P|Tor і P2P
+Быстрее Tor, если включено у обоих|Faster if both enable P2P|Schneller, wenn beidseitig aktiv|Szybciej, gdy obie strony mają P2P|Швидше за Tor, якщо ввімкнено в обох
+Введите пароль|Enter password|Passwort eingeben|Wpisz hasło|Введіть пароль
+Восстановить его нельзя|It cannot be recovered|Keine Wiederherstellung möglich|Nie można go odzyskać|Відновити його неможливо
+Ждём человека|Waiting for contact|Warte auf Kontakt|Oczekiwanie na kontakt|Чекаємо на співрозмовника
+Забыли пароль|Forgot password|Passwort vergessen|Nie pamiętam hasła|Забули пароль
+Закрыть контакты|Lock contacts|Kontakte sperren|Zamknij kontakty|Закрити контакти
+Имя для себя|Local name|Lokaler Name|Nazwa lokalna|Ім’я для себе
+К списку|Back to list|Zur Liste|Do listy|До списку
+Контакты закрыты|Contacts locked|Kontakte gesperrt|Kontakty zamknięte|Контакти закрито
+Оставить|Keep|Behalten|Zachowaj|Залишити
+Откройте на другом компьютере во вкладке «Получить». Сработает один раз|Open once on the other computer in the Receive tab|Einmal am anderen PC unter „Empfangen“ öffnen|Otwórz raz na drugim komputerze w zakładce „Odbierz”|Відкрийте на іншому комп’ютері у вкладці «Отримати». Діє один раз
+Открываем контакты|Unlocking contacts|Kontakte entsperren|Otwieranie kontaktów|Відкриваємо контакти
+Открыть|Open|Öffnen|Otwórz|Відкрити
+Отправить файлы|Send files|Dateien senden|Wyślij pliki|Надіслати файли
+Пароли не совпали|Passwords do not match|Passwörter stimmen nicht überein|Hasła się różnią|Паролі не збігаються
+Пароль|Password|Passwort|Hasło|Пароль
+Пароль для контактов|Contacts password|Kontaktpasswort|Hasło do kontaktów|Пароль для контактів
+Повторите|Repeat password|Wiederholen|Powtórz hasło|Повторіть
+Пока никого|No contacts yet|Noch keine Kontakte|Brak kontaktów|Поки нікого
+Получить файлы|Receive files|Dateien empfangen|Odbierz pliki|Отримати файли
+Придумайте пароль|Create a password|Passwort festlegen|Utwórz hasło|Придумайте пароль
+Сверьте узор|Compare patterns|Muster vergleichen|Porównaj wzór|Звірте візерунок
+Сверьте узор и число с этим человеком|Compare the pattern and number with your contact|Muster und Zahl mit dem Kontakt abgleichen|Porównaj wzór i liczbę z drugą osobą|Звірте візерунок і число зі співрозмовником
+Слишком короткий: нужно хотя бы 8 символов|Use at least 8 characters|Mindestens 8 Zeichen erforderlich|Użyj co najmniej 8 znaków|Потрібно щонайменше 8 символів
+Совпали|They match|Stimmt überein|Zgodne|Збігаються
+Создать|Create|Erstellen|Utwórz|Створити
+Список и ключи сотрутся, вернуть их не выйдет|The list and keys will be permanently deleted|Liste und Schlüssel werden endgültig gelöscht|Lista i klucze zostaną trwale usunięte|Список і ключі буде видалено назавжди
+Ссылки и PIN-коды больше не понадобятся|No more links or PINs needed|Keine Links oder PINs mehr nötig|Linki i kody PIN nie będą już potrzebne|Посилання та PIN-коди більше не знадобляться
+Точно удалить|Confirm deletion|Endgültig löschen|Potwierdź usunięcie|Точно видалити
+Удалить|Delete|Löschen|Usuń|Видалити
+Удалить контакты?|Delete contacts?|Kontakte löschen?|Usunąć kontakty?|Видалити контакти?
+Удалить список|Delete list|Liste löschen|Usuń listę|Видалити список
+Без имени|Unnamed|Ohne Namen|Bez nazwy|Без імені
+Неверный пароль|Wrong password|Falsches Passwort|Błędne hasło|Хибний пароль
+Буфер обмена пуст|Clipboard is empty|Zwischenablage leer|Schowek jest pusty|Буфер обміну порожній
+Камера не найдена или занята|Camera missing or busy|Kamera fehlt oder ist belegt|Brak kamery lub kamera zajęta|Камеру не знайдено або зайнято
+На картинке нет QR-кода Bitrix|No Bitrix QR code in image|Kein Bitrix-QR-Code im Bild|Brak kodu QR Bitrix na obrazie|На зображенні немає QR-коду Bitrix
+Не удалось открыть картинку|Cannot open image|Bild nicht lesbar|Nie można otworzyć obrazu|Не вдалося відкрити зображення
+Повреждённая картинка|Corrupt image|Bild beschädigt|Uszkodzony obraz|Зображення пошкоджено
+Без STUN|No STUN|Ohne STUN|Bez STUN|Без STUN
+В браузере без шифра|No browser encryption|Browser unverschlüsselt|Bez szyfrowania w przeglądarce|У браузері без шифрування
+Включено «Скрывать IP»: работает только Tor|IP hidden. Only Tor is available|IP verborgen. Nur Tor verfügbar|IP ukryte. Działa tylko Tor|IP приховано. Працює лише Tor
+Готовим ссылку|Preparing link|Link wird erstellt|Tworzenie linku|Готуємо посилання
+Для любого клиента|Any client|Alle Clients|Dowolny klient|Для всіх клієнтів
+Зашифрованный архив|Encrypted archive|Verschlüsseltes Archiv|Zaszyfrowane archiwum|Зашифрований архів
+Ищем раздающих|Finding seeders|Suche Seeder|Szukanie seedów|Шукаємо роздавачів
+Не удалось создать папку загрузок|Cannot create download folder|Downloadordner nicht erstellt|Nie można utworzyć folderu pobierania|Не вдалося створити теку завантажень
+Неверный PIN-код|Incorrect PIN|Falsche PIN|Błędny PIN|Хибний PIN-код
+Откроется в Tor Browser|Open in Tor Browser|Im Tor Browser öffnen|Otwórz w Tor Browser|Відкрити в Tor Browser
+Открываем путь через NAT|Traversing NAT|NAT-Durchquerung|Przechodzenie przez NAT|Встановлюємо зв’язок через NAT
+Подключаемся|Connecting|Verbinde|Łączenie|Підключаємося
+Подключаемся к Ngrok|Connecting to Ngrok|Verbinde mit Ngrok|Łączenie z Ngrok|Підключаємося до Ngrok
+Порт подберём сами|Auto port selection|Automatische Portwahl|Automatyczny port|Автовибір порту
+Только для Bitrix|Bitrix only|Nur Bitrix|Tylko Bitrix|Лише Bitrix
+Только своя сеть|LAN only|Nur LAN|Tylko LAN|Лише своя мережа
+Файлы зашифрованы|Files encrypted|Dateien verschlüsselt|Pliki zaszyfrowane|Файли зашифровано
+Через BitTorrent|Via BitTorrent|Über BitTorrent|Przez BitTorrent|Через BitTorrent
+Чистим метаданные|Removing metadata|Entferne Metadaten|Usuwanie metadanych|Очищаємо метадані
+Этого контакта больше нет|Contact no longer exists|Kontakt nicht mehr vorhanden|Kontakt już nie istnieje|Цього контакту більше немає
+Подключаемся к Tor|Connecting to Tor|Verbinde mit Tor|Łączenie z Tor|Підключаємося до Tor
+Публикуем адрес в Tor|Publishing Tor address|Veröffentliche Tor-Adresse|Publikowanie adresu Tor|Публікуємо адресу в Tor
+Ищем прямой путь|Finding direct route|Suche direkten Weg|Szukanie bezpośredniej trasy|Шукаємо прямий шлях
+Ждём ответа отправителя|Waiting for sender|Warte auf Absender|Oczekiwanie na nadawcę|Чекаємо на відправника
+Путь найден, соединяемся|Route found, connecting|Weg gefunden, verbinde|Znaleziono trasę, łączenie|Шлях знайдено, з’єднуємося
+Подключаемся через Tor|Connecting via Tor|Verbinde über Tor|Łączenie przez Tor|Підключаємося через Tor
+Ищем собеседника|Looking for contact|Suche Kontakt|Szukanie kontaktu|Шукаємо співрозмовника
+Обмениваемся ключами|Exchanging keys|Schlüsselaustausch|Wymiana kluczy|Обмінюємося ключами
+Подключаемся к BitTorrent|Connecting to BitTorrent|Verbinde mit BitTorrent|Łączenie z BitTorrent|Підключаємося до BitTorrent
+Шифруем файлы|Encrypting files|Verschlüssele Dateien|Szyfrowanie plików|Шифруємо файли
+Готовим файлы|Preparing files|Bereite Dateien vor|Przygotowywanie plików|Готуємо файли
+Считаем хеши|Hashing files|Berechne Hashes|Obliczanie skrótów|Обчислюємо хеші
+Локальная сеть|Local network|Lokales Netzwerk|Sieć lokalna|Локальна мережа
+По локальной сети|Via LAN|Über LAN|Przez LAN|Локальною мережею
+Через Ngrok и Tor|Via Ngrok and Tor|Über Ngrok und Tor|Przez Ngrok i Tor|Через Ngrok і Tor
+Через Ngrok|Via Ngrok|Über Ngrok|Przez Ngrok|Через Ngrok
+Через Tor|Via Tor|Über Tor|Przez Tor|Через Tor
+Через IPv6|Via IPv6|Über IPv6|Przez IPv6|Через IPv6
+Через UPnP|Via UPnP|Über UPnP|Przez UPnP|Через UPnP
+Через NAT-PMP или PCP|Via NAT-PMP or PCP|Über NAT-PMP oder PCP|Przez NAT-PMP lub PCP|Через NAT-PMP або PCP
+Через UDP hole punching|Via UDP hole punching|Über UDP Hole Punching|Przez UDP hole punching|Через UDP hole punching
+Раздача остановлена|Sharing stopped|Freigabe beendet|Udostępnianie zakończone|Роздачу зупинено
+PIN-код из шести цифр|Six-digit PIN|Sechsstellige PIN|Sześciocyfrowy PIN|Шестизначний PIN-код
+Слишком много попыток. Подождите|Too many attempts. Wait|Zu viele Versuche. Bitte warten|Za dużo prób. Poczekaj|Забагато спроб. Зачекайте
+Неверный PIN-код. Осталось попыток|Incorrect PIN. Attempts left|Falsche PIN. Versuche übrig|Błędny PIN. Pozostałe próby|Хибний PIN-код. Залишилось спроб
+Это не похоже на ссылку Bitrix|Not a Bitrix link|Kein Bitrix-Link|To nie jest link Bitrix|Це не посилання Bitrix
+Ссылка обрезана|Incomplete link|Unvollständiger Link|Niepełny link|Неповне посилання
+Раздача закрыта|Share closed|Freigabe beendet|Udostępnianie zakończone|Роздачу закрито
+Раздача закрыта или ссылка неверна|Share closed or invalid link|Freigabe beendet oder Link ungültig|Udostępnianie zamknięte lub błędny link|Роздачу закрито або посилання хибне
+Отправитель остановил раздачу|Sender stopped sharing|Absender hat Freigabe beendet|Nadawca przerwał udostępnianie|Відправник зупинив роздачу
+Отправитель не отвечает|Sender not responding|Absender antwortet nicht|Nadawca nie odpowiada|Відправник не відповідає
+На диске закончилось место|Disk full|Datenträger voll|Brak miejsca na dysku|На диску немає місця
+Не удалось подключиться|Could not connect|Verbindung fehlgeschlagen|Nie udało się połączyć|Не вдалося підключитися
+Устройство не отвечает|Device not responding|Gerät antwortet nicht|Urządzenie nie odpowiada|Пристрій не відповідає
+В выбранном нет файлов|Selection contains no files|Auswahl enthält keine Dateien|Brak plików w zaznaczeniu|У вибраному немає файлів
+Файл с именем «{}» уже есть|A file named “{}” already exists|Datei „{}“ existiert bereits|Plik „{}” już istnieje|Файл з назвою «{}» уже існує
+{}, метаданные останутся внутри|{}, metadata will remain|{}, Metadaten bleiben erhalten|{}, metadane pozostaną|{}, метадані залишаться
+с|s|s|s|с
+мин|min|min|min|хв
+ч|h|Std.|godz.|год
+из|of|von|z|з
+В ссылке нет ключа раздачи|Share key missing from link|Freigabeschlüssel im Link fehlt|Brak klucza udostępniania w linku|У посиланні немає ключа роздачі
+В ссылке нет ключа шифрования. Скопируйте её целиком|Encryption key missing. Copy the entire link|Schlüssel fehlt. Den ganzen Link kopieren|Brak klucza szyfrowania. Skopiuj cały link|Немає ключа шифрування. Скопіюйте посилання повністю
+Не удалось открыть файл в папке загрузок|Cannot open file in downloads folder|Datei im Downloadordner lässt sich nicht öffnen|Nie można otworzyć pliku w folderze pobierania|Не вдалося відкрити файл у теці завантажень
+Неверный порт в ссылке|Invalid port in link|Ungültiger Port im Link|Nieprawidłowy port w linku|Неправильний порт у посиланні
+Непонятный ответ отправителя|Invalid reply from sender|Ungültige Antwort vom Absender|Nieprawidłowa odpowiedź nadawcy|Некоректна відповідь відправника
+Непонятный ответ собеседника|Invalid reply from peer|Ungültige Antwort der Gegenstelle|Nieprawidłowa odpowiedź drugiej strony|Некоректна відповідь співрозмовника
+Нет сессии|No session|Keine Sitzung|Brak sesji|Немає сеансу
+Отправитель убрал или изменил файл|Sender removed or changed the file|Absender hat die Datei entfernt oder geändert|Nadawca usunął lub zmienił plik|Відправник прибрав або змінив файл
+Связь с отправителем пропала|Lost connection to sender|Verbindung zum Absender verloren|Utracono połączenie z nadawcą|Втрачено зв’язок із відправником
+Сессия закончилась, введите PIN-код снова|Session expired. Enter the PIN again|Sitzung abgelaufen. PIN erneut eingeben|Sesja wygasła. Wpisz PIN ponownie|Сеанс завершено. Введіть PIN-код ще раз
+Слишком много файлов с таким именем|Too many files with this name|Zu viele Dateien mit diesem Namen|Za dużo plików o tej nazwie|Забагато файлів із такою назвою
+Сначала нужен PIN-код|Enter the PIN first|Zuerst PIN eingeben|Najpierw wpisz PIN|Спочатку введіть PIN-код
+Соединение замолчало|Connection stalled|Verbindung reagiert nicht|Połączenie nie odpowiada|З’єднання не відповідає
+Торренты скачиваются отдельно|Torrents download separately|Torrents werden separat geladen|Torrenty są pobierane osobno|Торенти завантажуються окремо
+Файл оказался больше заявленного|File larger than expected|Datei größer als angegeben|Plik większy niż podano|Файл більший, ніж заявлено
+Файл повреждается при передаче|File corrupted in transit|Datei bei Übertragung beschädigt|Plik uległ uszkodzeniu podczas przesyłania|Файл пошкоджено під час передачі
+Файл пришёл не целиком|Incomplete file received|Datei unvollständig empfangen|Odebrano niepełny plik|Отримано неповний файл
+Эта ссылка раскроет ваш IP. Чтобы открыть её, выключите «Скрывать IP» в настройках|This link will reveal your IP. To open it, turn off Hide IP in settings|Dieser Link zeigt Ihre IP. Zum Öffnen „IP verbergen“ in den Einstellungen deaktivieren|Ten link ujawni Twój adres IP. Aby go otworzyć, wyłącz „Ukrywaj IP” w ustawieniach|Це посилання розкриє ваш IP. Щоб відкрити його, вимкніть «Приховувати IP» у налаштуваннях
+Контакты уже открыты в другом окне Bitrix|Contacts already open in another Bitrix window|Kontakte bereits in einem anderen Bitrix-Fenster geöffnet|Kontakty są już otwarte w innym oknie Bitrix|Контакти вже відкрито в іншому вікні Bitrix
+Список контактов не читается|Cannot read contacts|Kontaktliste nicht lesbar|Nie można odczytać listy kontaktów|Не вдалося прочитати список контактів
+Список контактов уже есть|Contact list already exists|Kontaktliste bereits vorhanden|Lista kontaktów już istnieje|Список контактів уже існує
+Список не удалился|Cannot delete list|Liste lässt sich nicht löschen|Nie można usunąć listy|Не вдалося видалити список
+Список создан более новой версией Bitrix|List created by a newer version of Bitrix|Liste mit neuerer Bitrix-Version erstellt|Listę utworzono w nowszej wersji Bitrix|Список створено новішою версією Bitrix
+Файл контактов повреждён|Contacts file corrupted|Kontaktdatei beschädigt|Plik kontaktów jest uszkodzony|Файл контактів пошкоджено
+Не удалось открыть порт|Cannot open port|Port lässt sich nicht öffnen|Nie można otworzyć portu|Не вдалося відкрити порт
+Нет подключения к локальной сети|No LAN connection|Keine LAN-Verbindung|Brak połączenia z siecią lokalną|Немає підключення до локальної мережі
+Ключ подменили по дороге. Попросите новое приглашение другим способом|Key changed in transit. Ask for a new invitation via another channel|Schlüssel unterwegs ausgetauscht. Neue Einladung auf anderem Weg anfordern|Klucz został podmieniony. Poproś o nowe zaproszenie innym kanałem|Ключ підмінили під час передачі. Попросіть нове запрошення іншим каналом
+Приглашение закрылось|Invitation closed|Einladung beendet|Zaproszenie wygasło|Запрошення закрито
+Приглашение обрезано|Incomplete invitation|Unvollständige Einladung|Niepełne zaproszenie|Запрошення неповне
+Приглашение повреждено|Invalid invitation|Ungültige Einladung|Uszkodzone zaproszenie|Запрошення пошкоджено
+Приглашение создано другой версией Bitrix|Invitation from another Bitrix version|Einladung aus anderer Bitrix-Version|Zaproszenie z innej wersji Bitrix|Запрошення створено іншою версією Bitrix
+Приглашение уже использовано или закрыто. Попросите новое|Invitation already used or closed. Ask for a new one|Einladung bereits verwendet oder geschlossen. Neue anfordern|Zaproszenie wykorzystane lub zamknięte. Poproś o nowe|Запрошення вже використано або закрито. Попросіть нове
+Собеседник не отвечает|Peer not responding|Gegenstelle antwortet nicht|Druga strona nie odpowiada|Співрозмовник не відповідає
+Собеседник прислал негодный ключ|Peer sent an invalid key|Gegenstelle hat ungültigen Schlüssel gesendet|Druga strona wysłała błędny klucz|Співрозмовник надіслав хибний ключ
+Это не приглашение в контакты|Not a contact invitation|Keine Kontakteinladung|To nie jest zaproszenie do kontaktów|Це не запрошення до контактів
+Это ваше приглашение. Отправьте его другому человеку|This is your invitation. Send it to someone else|Dies ist Ihre Einladung. An eine andere Person senden|To Twoje zaproszenie. Wyślij je innej osobie|Це ваше запрошення. Надішліть його іншій людині
+Нет подключения к сети|No network connection|Keine Netzwerkverbindung|Brak połączenia z siecią|Немає підключення до мережі
+Отправитель не ответил. Проверьте, что раздача ещё открыта, или выберите Tor|Sender did not respond. Check if sharing is still active or choose Tor|Absender antwortet nicht. Freigabe prüfen oder Tor wählen|Nadawca nie odpowiedział. Sprawdź, czy nadal udostępnia pliki, lub wybierz Tor|Відправник не відповів. Перевірте, чи роздача ще відкрита, або виберіть Tor
+Отправитель отвечает, но соединение не держится. Попробуйте ещё раз или выберите Tor|Sender responds but the connection drops. Retry or choose Tor|Absender antwortet, aber die Verbindung bricht ab. Erneut versuchen oder Tor wählen|Nadawca odpowiada, ale połączenie się zrywa. Spróbuj ponownie lub wybierz Tor|Відправник відповідає, але зв’язок рветься. Спробуйте ще раз або виберіть Tor
+Провайдер не даёт обменяться адресами. Попробуйте другую сеть или выберите Tor|Your ISP blocks address exchange. Try another network or choose Tor|Anbieter blockiert den Adressaustausch. Anderes Netz oder Tor wählen|Operator blokuje wymianę adresów. Spróbuj innej sieci lub wybierz Tor|Провайдер блокує обмін адресами. Спробуйте іншу мережу або виберіть Tor
+Провайдер отправителя не даёт обменяться адресами. Поменяйтесь ролями или выберите Tor|Sender’s ISP blocks address exchange. Switch roles or choose Tor|Anbieter des Absenders blockiert den Adressaustausch. Rollen tauschen oder Tor wählen|Operator nadawcy blokuje wymianę adresów. Zamieńcie się rolami lub wybierzcie Tor|Провайдер відправника блокує обмін адресами. Поміняйтеся ролями або виберіть Tor
+Прямой путь не нашёлся. Включите пробивание NAT в настройках или выберите Tor|No direct route. Enable NAT traversal in settings or choose Tor|Kein direkter Weg. NAT-Durchquerung aktivieren oder Tor wählen|Brak bezpośredniej trasy. Włącz przechodzenie przez NAT w ustawieniach lub wybierz Tor|Прямий шлях не знайдено. Увімкніть обхід NAT у налаштуваннях або виберіть Tor
+Ссылка повреждена|Invalid link|Ungültiger Link|Uszkodzony link|Посилання пошкоджено
+Ссылка создана другой версией Bitrix|Link from a different Bitrix version|Link aus anderer Bitrix-Version|Link z innej wersji Bitrix|Посилання створено іншою версією Bitrix
+У отправителя старая версия Bitrix. Обновите её и создайте ссылку заново|Sender uses an old Bitrix version. Update it and create a new link|Bitrix beim Absender veraltet. Aktualisieren und neuen Link erstellen|Nadawca ma starą wersję Bitrix. Zaktualizuj ją i utwórz nowy link|У відправника стара версія Bitrix. Оновіть її та створіть нове посилання
+Ответ подменён или ключ в ссылке неверный|Reply tampered with or incorrect link key|Antwort manipuliert oder falscher Schlüssel im Link|Odpowiedź została zmieniona lub klucz w linku jest błędny|Відповідь підмінено або ключ у посиланні хибний
+Onion-сервисы отключены|Onion services disabled|Onion-Dienste deaktiviert|Usługi onion wyłączone|Сервіси onion вимкнено
+Tor не выдал адрес|Tor did not assign an address|Tor hat keine Adresse zugewiesen|Tor nie przydzielił adresu|Tor не надав адресу
+Tor не запущен|Tor is not running|Tor läuft nicht|Tor nie działa|Tor не запущено
+Tor не опубликовал адрес за три минуты. Попробуйте ещё раз|Tor did not publish the address within three minutes. Try again|Tor hat die Adresse nach drei Minuten noch nicht veröffentlicht. Erneut versuchen|Tor nie opublikował adresu w ciągu trzech minut. Spróbuj ponownie|Tor не опублікував адресу за три хвилини. Спробуйте ще раз
+Tor не отвечает. Возможно, он заблокирован в этой сети|Tor is not responding. This network may block it|Tor antwortet nicht. Eventuell in diesem Netz gesperrt|Tor nie odpowiada. Może być blokowany w tej sieci|Tor не відповідає. Можливо, його заблоковано в цій мережі
+Адрес повреждён|Invalid address|Ungültige Adresse|Nieprawidłowy adres|Адресу пошкоджено
+Не удалось подключиться к Tor|Cannot connect to Tor|Verbindung zu Tor fehlgeschlagen|Nie można połączyć się z Tor|Не вдалося підключитися до Tor
+Открыто слишком много копий Bitrix|Too many Bitrix instances open|Zu viele Bitrix-Instanzen geöffnet|Otwarto za dużo kopii Bitrix|Відкрито забагато копій Bitrix
+Сайт не отвечает через Tor|Site not responding via Tor|Website antwortet nicht über Tor|Strona nie odpowiada przez Tor|Сайт не відповідає через Tor
+Собеседник в Tor не отвечает|Peer not responding on Tor|Gegenstelle in Tor antwortet nicht|Druga strona nie odpowiada w Tor|Співрозмовник у Tor не відповідає
+Контейнер обрезан|Incomplete container|Unvollständiger Container|Niepełny kontener|Контейнер неповний
+Контейнер повреждён|Corrupted container|Container beschädigt|Uszkodzony kontener|Контейнер пошкоджено
+Не удалось занять порт|Cannot bind to port|Port nicht verfügbar|Nie można zająć portu|Не вдалося зайняти порт
+Не удалось запустить BitTorrent|Cannot start BitTorrent|BitTorrent startet nicht|Nie można uruchomić BitTorrent|Не вдалося запустити BitTorrent
+Неверная magnet-ссылка|Invalid magnet link|Ungültiger Magnet-Link|Błędny link magnet|Хибне magnet-посилання
+Недопустимый путь|Invalid path|Ungültiger Pfad|Nieprawidłowa ścieżka|Неприпустимий шлях
+Отправитель остановил раздачу или вышел из сети|Sender stopped sharing or went offline|Absender hat die Freigabe beendet oder ist offline|Nadawca zakończył udostępnianie lub rozłączył się|Відправник зупинив роздачу або вийшов із мережі
+Отправитель остановил раздачу или не в сети|Sender stopped sharing or is offline|Absender hat die Freigabe beendet oder ist offline|Nadawca zakończył udostępnianie lub jest offline|Відправник зупинив роздачу або не в мережі
+Ссылка создана старой версией Bitrix|Link from an older Bitrix version|Link aus älterer Bitrix-Version|Link ze starszej wersji Bitrix|Посилання створено старою версією Bitrix
+Такие magnet-ссылки не поддерживаются|Unsupported magnet link type|Magnet-Link dieses Typs nicht unterstützt|Nieobsługiwany typ linku magnet|Цей тип magnet-посилань не підтримується
+Торрент|Torrent|Torrent|Torrent|Торент
+Торрент не добавлен|Torrent not added|Torrent nicht hinzugefügt|Nie dodano torrenta|Торент не додано
+Торрент не зашифрован|Torrent not encrypted|Torrent nicht verschlüsselt|Torrent nie jest zaszyfrowany|Торент не зашифровано
+Это не контейнер Bitrix|Not a Bitrix container|Kein Bitrix-Container|To nie jest kontener Bitrix|Це не контейнер Bitrix
+Этот торрент уже скачивается|Already downloading this torrent|Torrent wird bereits geladen|Ten torrent jest już pobierany|Цей торент уже завантажується
+Этот торрент уже скачивается или раздаётся здесь|Already downloading or seeding this torrent here|Torrent wird hier bereits geladen oder verteilt|Ten torrent jest już tutaj pobierany lub udostępniany|Цей торент уже завантажується або роздається тут
+Ngrok не обслуживает ваш IP-адрес из-за санкций США. Токен ни при чём. Выберите P2P или Tor|Ngrok blocks your IP due to US sanctions. The token is not the issue. Choose P2P or Tor|Ngrok sperrt Ihre IP wegen US-Sanktionen. Es liegt nicht am Token. P2P oder Tor wählen|Ngrok blokuje Twój adres IP z powodu sankcji USA. Token nie jest przyczyną. Wybierz P2P lub Tor|Ngrok блокує ваш IP через санкції США. Причина не в токені. Виберіть P2P або Tor
+Ngrok не увидел токен. Вставьте его в настройках ещё раз|Ngrok did not detect the token. Paste it again in settings|Ngrok erkennt das Token nicht. In den Einstellungen erneut einfügen|Ngrok nie wykrył tokenu. Wklej go ponownie w ustawieniach|Ngrok не виявив токен. Вставте його в налаштуваннях ще раз
+Ngrok уже запущен в другом месте: на вашем тарифе закончились подключения|Ngrok is running elsewhere. Your plan’s connection limit has been reached|Ngrok läuft bereits anderswo. Verbindungslimit des Tarifs erreicht|Ngrok działa już gdzie indziej. Osiągnięto limit połączeń w Twoim planie|Ngrok уже запущено в іншому місці. Вичерпано ліміт підключень вашого тарифу
+Добавьте токен Ngrok в настройках|Add an Ngrok token in settings|Ngrok-Token in den Einstellungen hinzufügen|Dodaj token Ngrok w ustawieniach|Додайте токен Ngrok у налаштуваннях
+Токен Ngrok отозван или заменён. Скопируйте новый на dashboard.ngrok.com|Ngrok token revoked or replaced. Copy a new one from dashboard.ngrok.com|Ngrok-Token widerrufen oder ersetzt. Neues Token von dashboard.ngrok.com kopieren|Token Ngrok unieważniono lub zastąpiono. Skopiuj nowy z dashboard.ngrok.com|Токен Ngrok відкликано або замінено. Скопіюйте новий на dashboard.ngrok.com
+Это не токен Ngrok. Нужен Authtoken из личного кабинета, а не ключ API|Invalid Ngrok token. Use the Authtoken from your dashboard instead of an API key|Ungültiges Ngrok-Token. Authtoken aus dem Dashboard statt API-Schlüssel verwenden|To nie jest token Ngrok. Użyj Authtoken z panelu zamiast klucza API|Це не токен Ngrok. Використайте Authtoken із кабінету замість ключа API
+файл повреждён|file corrupted|Datei beschädigt|plik uszkodzony|файл пошкоджено
+файл обрезан|file truncated|Datei unvollständig|plik niepełny|файл неповний
+файл не открывается|cannot open file|Datei nicht lesbar|nie można otworzyć pliku|не вдалося відкрити файл
+формат не поддерживается|unsupported format|Format nicht unterstützt|nieobsługiwany format|формат не підтримується
+файл этого типа больше гигабайта|file exceeds 1 GB limit for this type|Datei dieses Typs über 1 GB|plik tego typu przekracza 1 GB|файл цього типу перевищує 1 ГБ
+архив 7z не поддерживается, упакуйте в ZIP|7z unsupported, use ZIP|7z nicht unterstützt, ZIP verwenden|format 7z nieobsługiwany, użyj ZIP|7z не підтримується, створіть ZIP
+архив GZ не поддерживается, упакуйте в ZIP|GZ unsupported, use ZIP|GZ nicht unterstützt, ZIP verwenden|format GZ nieobsługiwany, użyj ZIP|GZ не підтримується, створіть ZIP
+архив RAR не поддерживается, упакуйте в ZIP|RAR unsupported, use ZIP|RAR nicht unterstützt, ZIP verwenden|format RAR nieobsługiwany, użyj ZIP|RAR не підтримується, створіть ZIP
+сведения записаны прямо в тексте файла|metadata in file text|Metadaten im Text der Datei|metadane w tekście pliku|дані записані в тексті файлу
+слишком много вложенных архивов|too many nested archives|zu viele verschachtelte Archive|za dużo zagnieżdżonych archiwów|забагато вкладених архівів
+старый формат Office, сохраните как docx, xlsx или pptx|old Office format, save as docx, xlsx or pptx|altes Office-Format, als docx, xlsx oder pptx speichern|stary format Office, zapisz jako docx, xlsx lub pptx|старий формат Office, збережіть як docx, xlsx або pptx
+архив закрыт паролем|password-protected archive|Archiv passwortgeschützt|archiwum chronione hasłem|архів захищено паролем
+архив повреждён|corrupted archive|Archiv beschädigt|uszkodzone archiwum|архів пошкоджено
+архив слишком большой|archive too large|Archiv zu groß|archiwum zbyt duże|архів завеликий
+встроенный объект не поддерживается|unsupported embedded object|eingebettetes Objekt nicht unterstützt|nieobsługiwany obiekt osadzony|вбудований об’єкт не підтримується
+документ закрыт паролем|password-protected document|Dokument passwortgeschützt|dokument chroniony hasłem|документ захищено паролем
+книга защищена DRM|DRM-protected book|Buch mit DRM-Schutz|książka chroniona DRM|книгу захищено DRM
+макросы хранят сведения об авторе|macros contain author information|Makros enthalten Autorendaten|makra zawierają dane autora|макроси містять дані автора
+содержимое архива больше гигабайта|archive contents exceed 1 GB|Archivinhalt über 1 GB|zawartość archiwum przekracza 1 GB|вміст архіву перевищує 1 ГБ
+способ сжатия в архиве не поддерживается|unsupported archive compression|Archivkomprimierung nicht unterstützt|nieobsługiwana metoda kompresji archiwum|стиснення архіву не підтримується
+PDF защищён паролем|Password-protected PDF|PDF passwortgeschützt|PDF chroniony hasłem|PDF захищено паролем
+PDF не удалось собрать|Could not rebuild PDF|PDF kann nicht neu erstellt werden|Nie można odtworzyć PDF|Не вдалося відтворити PDF
+PDF не читается или закрыт паролем|Unreadable or password-protected PDF|PDF unlesbar oder passwortgeschützt|PDF nieczytelny lub chroniony hasłem|PDF не читається або захищений паролем
+PDF повреждён|Corrupted PDF|PDF beschädigt|Uszkodzony PDF|PDF пошкоджено
+RAW-снимок, сведения о камере нужны для показа|RAW image needs camera data for display|RAW-Bild benötigt Kameradaten zur Anzeige|Zdjęcie RAW wymaga danych aparatu do wyświetlenia|Для показу знімка RAW потрібні дані камери
+цветовой профиль не удалось очистить|cannot clean color profile|Farbprofil nicht bereinigbar|nie można oczyścić profilu kolorów|не вдалося очистити колірний профіль
+цветовой профиль повреждён|corrupted color profile|Farbprofil beschädigt|uszkodzony profil kolorów|колірний профіль пошкоджено
+кодировка UTF-16 не поддерживается|UTF-16 encoding unsupported|UTF-16 nicht unterstützt|kodowanie UTF-16 nieobsługiwane|кодування UTF-16 не підтримується
+файл больше четырёх гигабайт|file larger than 4 GB|Datei über 4 GB|plik większy niż 4 GB|файл перевищує 4 ГБ
+формат звука не распознан|unrecognized audio format|Audioformat nicht erkannt|nierozpoznany format dźwięku|формат звуку не розпізнано
+в файле нет звука|no audio in file|Datei ohne Ton|brak dźwięku w pliku|у файлі немає звуку
+видео ссылается на другой файл|video references another file|Video verweist auf andere Datei|film odwołuje się do innego pliku|відео посилається на інший файл
+кодек в этом OGG не поддерживается|unsupported OGG codec|OGG-Codec nicht unterstützt|nieobsługiwany kodek OGG|кодек OGG не підтримується
+сжатый заголовок QuickTime не поддерживается|compressed QuickTime header unsupported|komprimierter QuickTime-Header nicht unterstützt|skompresowany nagłówek QuickTime nieobsługiwany|стиснений заголовок QuickTime не підтримується
+старая версия HEIF не поддерживается|old HEIF version unsupported|alte HEIF-Version nicht unterstützt|stara wersja HEIF nieobsługiwana|стара версія HEIF не підтримується
+в видео есть дорожка со сведениями о съёмке|video track includes recording metadata|Videospur mit Aufnahmedaten|ścieżka wideo zawiera dane nagrania|відео містить доріжку з даними зйомки
+в потоковом видео есть дорожка со сведениями о съёмке|video stream includes recording metadata|Videostream mit Aufnahmedaten|strumień wideo zawiera dane nagrania|потокове відео містить доріжку з даними зйомки
+вшитая картинка не читается|unreadable embedded image|eingebettetes Bild nicht lesbar|nieczytelny obraz osadzony|вбудоване зображення не читається
+картинка внутри PDF сжата необычным способом|unusual PDF image compression|ungewöhnliche Bildkomprimierung im PDF|nietypowa kompresja obrazu w PDF|незвичне стиснення зображення в PDF
+картинка внутри записана необычным способом|unusual embedded image encoding|ungewöhnliche Bildkodierung|nietypowe kodowanie obrazu|незвичне кодування зображення
