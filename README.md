@@ -78,3 +78,14 @@ fn animate(ui: &egui::Ui, open: bool) {
     ui.painter().rect_filled(area, 12, fill);
 }
 ```
+
+## Dropdown
+
+Keep the index in your app state and use a stable, unique key. Open the list with a click, move with the arrow keys and press Enter to select. Escape dismisses the menu. Supply a valid initial index and enough width for your labels.
+
+```rust
+fn choose(ui: &egui::Ui, selected: &mut usize) -> bool {
+    bitrix_ui::dropdown(ui, "language", bitrix_ui::rect(20.0, 40.0, 192.0, 42.0),
+                        "Language", &["English", "Deutsch", "Polski"], selected)
+}
+```
