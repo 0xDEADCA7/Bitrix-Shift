@@ -1,7 +1,9 @@
 #![doc = include_str!("../README.md")]
 //! Набор элементов: всё рисуется из скруглённых квадратов.
 
+mod dropdown;
 mod theme;
+pub use dropdown::dropdown;
 use std::sync::Arc;
 pub use theme::{ButtonStyle, Motion, Theme, transition};
 
