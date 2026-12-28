@@ -1,6 +1,6 @@
 <div align="center">
 
-# Bitrix
+# Bitrix-Shift
 
 **Передача файлов между устройствами**
 
