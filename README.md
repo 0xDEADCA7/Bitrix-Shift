@@ -1,58 +1,64 @@
 <div align="center">
 
-# Bitrix-Shift
+**English** · [Deutsch](docs/README.de.md) · [Polski](docs/README.pl.md) · [Українська](docs/README.uk.md) · [Русский](docs/README.ru.md)
 
-**Передача файлов между устройствами**
+# Bitrix Shift
 
-Windows · Rust 2024 · egui · QUIC · Tor · BitTorrent
+**Share files over a local network, P2P, Tor, BitTorrent or ngrok**
 
-[Как пользоваться](docs/guide.ru.md) · [Архитектура](ARCHITECTURE.md) · [Разработка](CONTRIBUTING.md) · [Приватность](SECURITY.md)
+[**Download v0.1.0 for Windows x64**](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.0/Bitrix-Shift-v0.1.0-Windows-x64.zip) · [SHA-256](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.0/SHA256SUMS.txt) · [All releases](https://github.com/0xDEADCA7/Bitrix-Shift/releases)
 
-<img src="docs/screenshots/ru-send.png" width="31%" alt="Отправка файлов"> <img src="docs/screenshots/ru-receive.png" width="31%" alt="Получение по ссылке или QR-коду"> <img src="docs/screenshots/language-menu.png" width="31%" alt="Выпадающий список языков">
+<img src="docs/screenshots/en-send.png" width="31%" alt="Send files and choose a transfer method"> <img src="docs/screenshots/en-receive.png" width="31%" alt="Receive files by link or QR code"> <img src="docs/screenshots/en-settings.png" width="31%" alt="Language and privacy settings">
 
 </div>
 
-Перетащите папку в окно Bitrix, выберите канал и передайте получателю ссылку или QR-код. Отправитель держит приложение открытым до завершения загрузки. Для регулярного обмена можно один раз добавить друг друга в контакты.
+Bitrix Shift is a native Windows app built with Rust and egui. Drop files or a folder into the window and share a link or QR code. For repeat transfers, add the recipient to your contacts. You can also remove metadata and hide file names before sending.
 
-## Первая передача
+## Get started
 
-1. На двух устройствах в одной сети откройте Bitrix. На первом выберите **Отправить → Сеть**, добавьте файлы и нажмите **Создать ссылку**.
-2. Передайте ссылку получателю. Если включена защита PIN-кодом, сообщите код отдельно.
-3. На втором устройстве откройте **Получить**, вставьте ссылку или считайте QR-код. Проверьте список файлов и папку назначения, нажмите **Скачать**.
+Extract the ZIP and run **`Bitrix.exe`**. No installation is required. The executable is unsigned.
 
-В настройках сверху находится список **Язык**. Выбор применяется сразу и сохраняется для следующих запусков.
+The interface starts in Russian. Click the sliders icon and choose **English** from the first dropdown (**Язык**). The change takes effect immediately and is saved for future launches.
 
-[Русский](docs/screenshots/ru-send.png) · [English](docs/screenshots/en-send.png) · [Deutsch](docs/screenshots/de-settings.png) · [Polski](docs/screenshots/pl-receive.png) · [Українська](docs/screenshots/uk-send.png)
+## Send your first files
 
-## Выбор канала
+1. Open Bitrix Shift on two computers connected to the same network. On the first computer, select **Send → LAN**, add files and click **Create link**.
+2. Share the link or QR code. If PIN protection is on, send the PIN separately. Keep the sender’s window open until the transfer finishes.
+3. On the second computer, select **Receive**, paste the link or scan the QR code, then click **Connect**. Enter the PIN if prompted, review the files and destination folder, and click **Download**.
 
-| Канал | Когда пригодится | Что нужно получателю |
+## Choose a transfer method
+
+| Method | When to use it | What the recipient needs |
 | --- | --- | --- |
-| P2P | Прямое соединение по QUIC между двумя компьютерами | Bitrix |
-| Сеть | Обмен в одной локальной сети | Bitrix или браузер при разрешённом доступе |
-| Torrent | Раздача нескольким участникам по magnet-ссылке | С PIN нужен Bitrix. Без PIN подходит обычный торрент-клиент |
-| Tor | Отправка через временный onion-сервис | Bitrix или Tor Browser |
-| Ngrok | Подключение через внешний туннель с токеном отправителя | Bitrix или браузер при разрешённом доступе |
+| P2P | A direct QUIC connection between two computers | Bitrix Shift |
+| LAN | Both devices are on the same local network | Bitrix Shift or a browser if browser access is enabled |
+| Torrent | Share with several recipients using a magnet link | Bitrix Shift with a PIN, any compatible torrent client without one |
+| Tor | Share through a temporary onion service | Bitrix Shift or Tor Browser |
+| ngrok | Use a tunnel with the sender’s ngrok token | Bitrix Shift or a browser if browser access is enabled |
 
-Tor и BitTorrent встроены в приложение. Для работы через публичные сети требуется интернет. Открытие в обычном браузере меняет условия защиты. Перед передачей конфиденциальных файлов проверьте [кто видит адреса и содержимое](docs/guide.ru.md#кто-что-видит).
+Tor and BitTorrent are built in. Public networks require internet access.
 
-## Сборка
+**Privacy:** Browser downloads over LAN and ngrok lack end-to-end encryption. For sensitive files, disable **Allow browser access** and use Bitrix Shift on both devices. See [who can see addresses and file contents (Russian)](docs/guide.ru.md#кто-что-видит).
 
-На Windows установите Rust с Cargo и компоновщиком, CMake и инструменты сборки нативных зависимостей. Проверенная конфигурация использует Rust 1.99.1 и Windows x86-64 GNU. Откройте PowerShell в корне репозитория.
+## Build from source
+
+On Windows, install Rust with Cargo, a linker, CMake and native C/C++ build tools. The tested toolchain is Rust 1.99.1 with the `x86_64-pc-windows-gnu` target. Run these commands in PowerShell from the repository root.
 
 ```powershell
 cargo build --release --locked --bin bitrix
 cargo run --release --locked --bin bitrix
 ```
 
-По умолчанию исполняемый файл находится в `target/release/bitrix.exe`. Для длинных путей задайте короткий `CARGO_TARGET_DIR` перед сборкой. Отдельно клонировать библиотеки не нужно.
+The default output is `target/release/bitrix.exe`. If you hit the Windows path length limit, set `CARGO_TARGET_DIR` to a short path before building. Both libraries are included in this repository.
 
-## Внутри проекта
+## Project structure
 
-| Пакет | Ответственность |
+| Rust crate | Purpose |
 | --- | --- |
-| [bitrix](src/lib.rs) | Передачи, контакты, работа с файлами, нативное окно и страница получения |
-| [bitrix-ui](crates/bitrix-ui/README.md) | Компоненты egui, темы, шрифты, иконки, анимация и выпадающий список |
-| [bitrix-pace](crates/bitrix-pace/README.md) | Управление перегрузкой для соединений Quinn |
+| [bitrix](src/lib.rs) | Transfer engine, contacts, file handling, desktop UI and browser downloads |
+| [bitrix-ui](crates/bitrix-ui/README.md) | Native egui widgets, themes, fonts, icons and animations |
+| [bitrix-pace](crates/bitrix-pace/README.md) | QUIC congestion control for Quinn |
 
-В [руководстве](docs/guide.ru.md) приведены примеры CLI и правила возобновления загрузок. Для воспроизведения снимков и обновления библиотек см. [инструкции разработчика](CONTRIBUTING.md).
+The following guides are in Russian: [User guide and CLI examples](docs/guide.ru.md) · [Architecture](ARCHITECTURE.md) · [Development and testing](CONTRIBUTING.md) · [Privacy and security](SECURITY.md)
+
+[GNU General Public License v3.0](LICENSE)
