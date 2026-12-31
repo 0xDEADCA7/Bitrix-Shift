@@ -18,6 +18,7 @@ use crate::{
     client::{Client, Link, Progress, Unlock},
     config::Privacy,
     contacts::{Contact, Way},
+    firewall::{self, Pass},
     lan,
     nat::{NatKind, NatOptions, Report},
     p2p,
@@ -192,14 +193,18 @@ impl Engine {
             let started = tokio::select! {
                 biased;
                 _ = token.cancelled() => return crate::settle().await,
-                r = start(job, |s| set(Send::Starting(s.into()))) => r,
+                r = async {
+                    let status = |s: &str| set(Send::Starting(s.into()));
+                    let pass = guests(&job, &status).await;
+                    start(job, status).await.map(|(live, running)| (live, running, pass))
+                } => r,
             };
             match started {
                 Err(e) => set(match e.downcast::<Unclean>() {
                     Ok(u) => Send::Unclean(u.0),
                     Err(e) => Send::Failed(format!("{e:#}")),
                 }),
-                Ok((live, running)) => {
+                Ok((live, running, _pass)) => {
                     let share = live.share.clone();
                     set(Send::Live(live));
                     loop {
@@ -280,6 +285,11 @@ impl Engine {
             let _slot = slot.lock().await;
             let mut loading = None;
             let work = async {
+                let _pass = if !hide_ip && from.direct() {
+                    Some(firewall::pass(Some(&|| set(Recv::Connecting(ASK.into())))).await)
+                } else {
+                    None
+                };
                 match from {
                     From::Link(Link::Magnet(m)) if !hide_ip => receive_torrent(m, &nat, rx, &set).await,
                     From::Link(l) => receive(l, nat, hide_ip, rx, &set, &mut loading).await,
@@ -350,6 +360,8 @@ impl Engine {
         self.view().nat = NatCheck::Busy;
         let (view, repaint) = (self.view.clone(), self.repaint.clone());
         self.rt().spawn(async move {
+            // Проверяем сеть такой, какой она будет во время передачи.
+            let _pass = firewall::pass(None).await;
             let r = match p2p::probe(&opt).await {
                 Ok(r) => NatCheck::Ready(r),
                 Err(e) => NatCheck::Failed(format!("{e:#}")),
@@ -390,6 +402,7 @@ impl Engine {
         }
         let (view, repaint) = (self.view.clone(), self.repaint.clone());
         self.nearby = Some(self.rt().spawn(async move {
+            let _pass = firewall::pass(None).await;
             let _ = lan::watch(|list| {
                 view.lock().unwrap().nearby = list;
                 repaint();
@@ -412,13 +425,38 @@ impl Drop for Engine {
         self.tasks.close();
         let _ = rt.block_on(async { tokio::time::timeout(Duration::from_secs(9), self.tasks.wait()).await });
         rt.shutdown_timeout(Duration::from_millis(500));
+        firewall::finish();
     }
+}
+
+const ASK: &str = "Ждём разрешение Windows";
+
+/// Пускает входящие, если каналу они нужны: через Tor и Ngrok мы выходим сами.
+async fn guests(job: &Job, status: &(impl Fn(&str) + Sync)) -> Option<Pass> {
+    let direct = match &job.to {
+        Some(c) => c.p2p,
+        None => matches!(job.channel, Channel::P2p | Channel::Lan | Channel::Torrent),
+    };
+    if !direct || job.privacy.hide_ip {
+        return None;
+    }
+    Some(firewall::pass(Some(&|| status(ASK))).await)
 }
 
 /// Откуда получаем.
 enum From {
     Link(Link),
     Contact(Contact),
+}
+
+impl From {
+    /// Понадобятся ли встречные подключения.
+    fn direct(&self) -> bool {
+        match self {
+            Self::Link(l) => matches!(l, Link::P2p(_) | Link::Magnet(_)),
+            Self::Contact(c) => c.p2p,
+        }
+    }
 }
 
 enum Running {

@@ -11,6 +11,7 @@ use bitrix::{
     client::Note,
     config::{self, Config},
     engine::{Channel, Engine, Job, Live, Meter, NatCheck, Recv, Send, View},
+    firewall::{self, Access},
     human,
     meet::Invite,
     nat::NatKind,
@@ -218,6 +219,9 @@ impl App {
             tx,
             rx,
         };
+        if !cfg!(test) {
+            firewall::start(app.cfg.firewall);
+        }
         if !files.is_empty() {
             app.add(&cc.egui_ctx, files);
         }
@@ -930,10 +934,14 @@ impl App {
             changed |= option(u, card, 0, t("Чистить метаданные"), t("Автор, место съёмки, камера, даты"), &mut s.clean);
             changed |= option(u, card, 1, t("Скрывать имена файлов"), t("Вместо них 1.jpg, 2.pdf"), &mut s.hide_names);
             changed |= option(u, card, 2, t("Скрывать IP"), t("Всё через Tor, остальное выключено"), &mut s.hide_ip);
-            let card = group(u, t("Доступ"), 2.0 * ROW);
+            let card = group(u, t("Доступ"), 2.0 * ROW + TALL);
             changed |= option(u, card, 0, t("Видимость в сети"), t("Соседи найдут вас без ссылки"), &mut s.visible);
             changed |= option(u, card, 1, t("Открывать в браузере"), t("В сети и Ngrok это без шифрования"), &mut s.browser);
             let dark = s.hide_ip;
+            if doors(u, card, 2, &mut self.cfg.firewall) {
+                firewall::choose(self.cfg.firewall);
+                changed = true;
+            }
 
             let n = &mut self.cfg.nat;
             let card = group(u, t("Передача"), 2.0 * ROW);
@@ -1128,6 +1136,11 @@ impl eframe::App for App {
         if self.tab != Tab::Settings && self.ngrok != self.ngrok_saved {
             self.save_ngrok();
         }
+        // Отказали в правах: переспрашивать при каждой передаче не будем.
+        if firewall::denied() && self.cfg.firewall != Access::Off {
+            self.cfg.firewall = Access::Off;
+            save(&self.cfg);
+        }
         self.engine.look_around(looking && !self.cfg.privacy.hide_ip);
         for a in acts {
             self.run(a);
@@ -1176,6 +1189,53 @@ fn pick(
     text(title).width(width).weight(500.0).at(u.painter(), pos2(left, y - 10.0), Align2::LEFT_CENTER);
     text(hint).width(width).rows(2).size(14.0).color(MUTED).at(u.painter(), pos2(left, y + 11.0), Align2::LEFT_CENTER);
     ui::choice(u, pos2(card.right() - 24.0, y), on, title, names, widths)
+}
+
+/// Строка, в которой под описанием стоит выбор на всю ширину.
+const TALL: f32 = 144.0;
+
+/// Когда Bitrix открыт в брандмауэре Windows.
+fn doors(u: &Ui, card: Rect, i: usize, access: &mut Access) -> bool {
+    let top = card.top() + ROW * i as f32;
+    let left = card.left() + 24.0;
+    let (hint, ink) = match access {
+        Access::Off if firewall::denied() => (t("Windows не дала разрешение. Выберите режим ещё раз, чтобы повторить запрос"), BAD),
+        Access::Transfer => (t("Windows пропускает подключения к Bitrix, только пока вы отправляете или получаете файлы"), MUTED),
+        Access::Always => (t("Windows пропускает подключения к Bitrix всегда, даже когда вы ничего не передаёте"), MUTED),
+        Access::Off => (t("Windows может не пропустить к вам телефон или собеседника по P2P"), MUTED),
+    };
+    text(t("Исключение брандмауэра")).weight(500.0).at(u.painter(), pos2(left, top + 26.0), Align2::LEFT_CENTER);
+    let wide = card.width() - 48.0;
+    text(hint).size(14.0).color(ink).width(wide).rows(2).at(u.painter(), pos2(left, top + 38.0), Align2::LEFT_TOP);
+
+    let r = Rect::from_min_size(pos2(left, top + 86.0), vec2(wide, 38.0));
+    let all = [(Access::Transfer, t("При передаче")), (Access::Always, t("Постоянно")), (Access::Off, t("Отключить"))];
+    let w = (r.width() - 6.0) / all.len() as f32;
+    let cell = |x: f32| Rect::from_min_size(r.min + vec2(3.0 + w * x, 3.0), vec2(w, 32.0));
+    let at = all.iter().position(|a| a.0 == *access).unwrap_or(0) as f32;
+    let at = u.ctx().animate_value_with_time(Id::unique("firewall"), at, 0.14);
+    u.painter().rect_filled(r, CornerRadius::same(14), RAISED);
+    u.painter().rect_filled(cell(at), CornerRadius::same(11), TEXT);
+    let mut changed = false;
+    for (i, (value, name)) in all.into_iter().enumerate() {
+        let c = cell(i as f32);
+        let picked = *access == value;
+        let resp = u.interact(c, Id::unique(("firewall", i)), Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::RadioButton, true, picked, name));
+        let idle = if resp.hovered() { TEXT } else { MUTED };
+        let near = (1.0 - (at - i as f32).abs()).max(0.0);
+        text(name).size(14.0).weight(500.0).color(idle.lerp_to_gamma(BG, near)).at(u.painter(), c.center(), Align2::CENTER_CENTER);
+        // Клавиша Tab может увести за край прокрутки.
+        if resp.gained_focus() && !u.clip_rect().contains_rect(r) {
+            u.scroll_to_rect(r.expand(24.0), None);
+        }
+        ui::focus(u, &resp, 11);
+        if resp.clicked() && !picked {
+            *access = value;
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// Первая строка карточки P2P: что показала проверка сети.

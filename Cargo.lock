@@ -1032,6 +1032,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "webpki-roots",
+ "windows",
  "winit",
  "winresource",
  "x25519-dalek",

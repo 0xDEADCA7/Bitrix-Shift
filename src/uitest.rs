@@ -8,6 +8,7 @@ use std::{
 
 use bitrix::{
     engine::{NatCheck, Recv, Send},
+    firewall::Access,
     nat::{NatKind, Report},
     share::Audience,
 };
@@ -244,6 +245,14 @@ fn other_screens() {
     wheel(&mut h, 12, 200.0);
     shot(&mut h, "16-privacy");
     wheel(&mut h, 3, -100.0);
+    assert_eq!(h.state().cfg.firewall, Access::Transfer, "по умолчанию открыт только на время передачи");
+    for (name, access) in [("Постоянно", Access::Always), ("Отключить", Access::Off), ("При передаче", Access::Transfer)] {
+        h.get_by_label(name).click();
+        settle(&mut h);
+        settle(&mut h);
+        assert_eq!(h.state().cfg.firewall, access);
+        shot(&mut h, &format!("17-firewall-{access:?}"));
+    }
     for (name, picked) in [("Стандартный", false), ("Быстрый", true)] {
         h.get_by_label(name).click();
         settle(&mut h);

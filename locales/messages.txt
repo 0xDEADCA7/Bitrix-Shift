@@ -82,6 +82,15 @@ QR из картинки|Scan QR from image|QR aus Bild|QR z obrazu|QR із зо
 Доступ|Access|Zugriff|Dostęp|Доступ
 Видимость в сети|Network visibility|Im Netzwerk sichtbar|Widoczność w sieci|Видимість у мережі
 Соседи найдут вас без ссылки|Nearby users can find you without a link|Im LAN auch ohne Link auffindbar|W sieci znajdą Cię bez linku|Сусіди знайдуть вас без посилання
+Исключение брандмауэра|Firewall exception|Firewall-Ausnahme|Wyjątek zapory|Виняток брандмауера
+При передаче|During transfer|Übertragung|Transfer|Передача
+Постоянно|Always|Immer|Zawsze|Постійно
+Отключить|Off|Aus|Wyłącz|Вимкнути
+Windows пропускает подключения к Bitrix, только пока вы отправляете или получаете файлы|Windows lets others connect to Bitrix only while you send or receive files|Windows lässt Verbindungen zu Bitrix nur zu, während Sie Dateien senden oder empfangen|Windows wpuszcza połączenia do Bitrix tylko podczas wysyłania i odbierania plików|Windows пропускає підключення до Bitrix, лише поки ви надсилаєте чи отримуєте файли
+Windows пропускает подключения к Bitrix всегда, даже когда вы ничего не передаёте|Windows always lets others connect to Bitrix, even when you are not transferring|Windows lässt Verbindungen zu Bitrix immer zu, auch wenn Sie nichts übertragen|Windows zawsze wpuszcza połączenia do Bitrix, nawet gdy nic nie przesyłasz|Windows завжди пропускає підключення до Bitrix, навіть коли ви нічого не передаєте
+Windows может не пропустить к вам телефон или собеседника по P2P|Windows may block a phone or a P2P contact from connecting to you|Windows blockiert möglicherweise Ihr Handy oder P2P-Partner|Windows może zablokować telefon lub rozmówcę P2P|Windows може не пропустити до вас телефон або співрозмовника P2P
+Windows не дала разрешение. Выберите режим ещё раз, чтобы повторить запрос|Windows did not give permission. Choose a mode again to repeat the request|Windows hat es nicht erlaubt. Modus erneut wählen, um noch einmal zu fragen|Windows nie udzielił zgody. Wybierz tryb ponownie, aby powtórzyć prośbę|Windows не надала дозвіл. Виберіть режим ще раз, щоб повторити запит
+Ждём разрешение Windows|Waiting for Windows permission|Warten auf Windows-Freigabe|Czekamy na zgodę Windows|Чекаємо на дозвіл Windows
 Открывать в браузере|Allow browser access|Browserzugriff|Dostęp w przeglądarce|Відкривати у браузері
 В сети и Ngrok это без шифрования|LAN and Ngrok without E2EE|LAN und Ngrok ohne E2E-Schutz|LAN i Ngrok bez szyfrowania E2E|LAN і Ngrok без E2E-шифрування
 Передача|Transfer|Übertragung|Transfer|Передача

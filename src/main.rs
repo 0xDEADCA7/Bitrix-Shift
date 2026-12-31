@@ -7,6 +7,10 @@ use bitrix_ui as ui;
 use eframe::{egui, egui_wgpu::{WgpuSetup, wgpu}};
 
 fn main() -> eframe::Result {
+    // Эту копию Windows запустила с правами администратора: окно ей не нужно.
+    if let Some(code) = bitrix::firewall::helper() {
+        std::process::exit(code);
+    }
     tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).init();
     let mut options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

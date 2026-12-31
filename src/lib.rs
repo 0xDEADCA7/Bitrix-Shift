@@ -8,6 +8,7 @@ pub mod client;
 pub mod config;
 pub mod contacts;
 pub mod engine;
+pub mod firewall;
 pub mod i18n;
 pub mod lan;
 pub mod meet;

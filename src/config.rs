@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{data_dir, nat::NatOptions};
+use crate::{data_dir, firewall::Access, nat::NatOptions};
 
 /// Что о человеке и его файлах узнают другие.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -38,6 +38,8 @@ pub struct Config {
     pub pin: bool,
     /// Сначала получить все файлы, потом проверить, а не каждый по очереди.
     pub batch: bool,
+    /// Когда пускать входящие через брандмауэр Windows.
+    pub firewall: Access,
 }
 
 impl Default for Config {
@@ -50,6 +52,7 @@ impl Default for Config {
             downloads: base.join("Bitrix"),
             pin: true,
             batch: false,
+            firewall: Access::default(),
         }
     }
 }
