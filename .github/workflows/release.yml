@@ -5,7 +5,6 @@ name: Release
 on:
   push:
     tags: ['v*']
-    branches: [release-check]
   workflow_dispatch:
 
 permissions:
