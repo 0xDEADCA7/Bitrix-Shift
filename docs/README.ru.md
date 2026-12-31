@@ -6,7 +6,7 @@
 
 **Передача файлов по локальной сети, через P2P, Tor, BitTorrent или ngrok**
 
-[**Скачать v0.1.0 для Windows x64**](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.0/Bitrix-Shift-v0.1.0-Windows-x64.zip) · [SHA-256](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.0/SHA256SUMS.txt) · [Все релизы](https://github.com/0xDEADCA7/Bitrix-Shift/releases)
+[**Скачать v0.1.1 для Windows x64**](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.1/Bitrix-Shift-v0.1.1-Windows-x64.zip) · [SHA-256](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.1/SHA256SUMS.txt) · [Все релизы](https://github.com/0xDEADCA7/Bitrix-Shift/releases)
 
 <img src="screenshots/ru-send.png" width="31%" alt="Отправка файлов и выбор канала"> <img src="screenshots/ru-receive.png" width="31%" alt="Получение по ссылке или QR-коду"> <img src="screenshots/ru-settings.png" width="31%" alt="Настройки языка и приватности">
 

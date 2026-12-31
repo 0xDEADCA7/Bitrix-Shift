@@ -6,7 +6,7 @@
 
 **Przesyłaj pliki przez sieć lokalną, P2P, Tor, BitTorrent lub ngrok**
 
-[**Pobierz wersję 0.1.0 na Windows x64**](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.0/Bitrix-Shift-v0.1.0-Windows-x64.zip) · [SHA-256](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.0/SHA256SUMS.txt) · [Wszystkie wydania](https://github.com/0xDEADCA7/Bitrix-Shift/releases)
+[**Pobierz wersję 0.1.1 na Windows x64**](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.1/Bitrix-Shift-v0.1.1-Windows-x64.zip) · [SHA-256](https://github.com/0xDEADCA7/Bitrix-Shift/releases/download/v0.1.1/SHA256SUMS.txt) · [Wszystkie wydania](https://github.com/0xDEADCA7/Bitrix-Shift/releases)
 
 <img src="screenshots/pl-send.png" width="31%" alt="Wysyłanie plików i wybór metody transferu"> <img src="screenshots/pl-receive.png" width="31%" alt="Odbieranie plików za pomocą linku lub kodu QR"> <img src="screenshots/pl-settings.png" width="31%" alt="Ustawienia języka i prywatności">
 
