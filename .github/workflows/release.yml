@@ -1,0 +1,89 @@
+# Push a tag like v0.1.1 to build and publish a release.
+# Runs started by hand build and check the archive without publishing it.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+    branches: [release-check]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  RUST: 1.99.1-x86_64-pc-windows-gnu
+  WINLIBS: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.2.0posix-23.1.3-14.0.0-msvcrt-r3/winlibs-x86_64-posix-seh-gcc-16.2.0-mingw-w64msvcrt-14.0.0-r3.zip
+  WINLIBS_SHA256: 62af32ea58acdea1318ea5dd8eb7017eaee694dd40b269d52a59c769dcfefb82
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches Cargo.toml
+        if: github.ref_type == 'tag'
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Cargo.toml has $version, the tag is $env:GITHUB_REF_NAME" }
+      - name: Install Rust
+        run: |
+          rustup toolchain install $env:RUST --profile minimal
+          rustup default $env:RUST
+      - name: Install GCC, CMake and NASM
+        run: |
+          curl.exe -sSfL --retry 3 -o C:\winlibs.zip $env:WINLIBS
+          $hash = (Get-FileHash C:\winlibs.zip -Algorithm SHA256).Hash
+          if ($hash -ne $env:WINLIBS_SHA256) { throw "Unexpected compiler archive: $hash" }
+          New-Item -ItemType Directory C:\winlibs | Out-Null
+          tar.exe -xf C:\winlibs.zip -C C:\winlibs
+          'C:\winlibs\mingw64\bin' >> $env:GITHUB_PATH
+      - name: Build
+        env:
+          CARGO_TARGET_DIR: C:\t
+        run: |
+          gcc --version | Select-Object -First 1
+          cargo build --release --locked --bin bitrix
+      - name: Pack
+        run: python .github/package.py C:\t\release\bitrix.exe dist
+      - name: Check the archive
+        run: .github/check.ps1 dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-2025
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Create a draft
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          (Get-Content .github/release-notes.md -Raw).Replace('{tag}', $tag) | Set-Content notes.md
+          gh release create $tag (Get-ChildItem dist).FullName --draft --verify-tag --title "Bitrix Shift $tag" --notes-file notes.md
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Download the draft and check it
+        run: |
+          gh release download $env:GITHUB_REF_NAME --dir downloaded
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .github/check.ps1 downloaded
+      - name: Publish
+        run: gh release edit $env:GITHUB_REF_NAME --draft=false --latest
