@@ -284,7 +284,8 @@ impl App {
                     for i in list {
                         // Одинаковые имена у получателя неразличимы.
                         self.items.retain(|x| x.path != i.path);
-                        if self.items.iter().any(|x| x.name.eq_ignore_ascii_case(&i.name)) {
+                        let name = i.name.to_lowercase();
+                        if self.items.iter().any(|x| x.name.to_lowercase() == name) {
                             self.notice = Some(t("Файл с именем «{}» уже есть").replace("{}", &i.name));
                             continue;
                         }

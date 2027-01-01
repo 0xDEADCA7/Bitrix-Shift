@@ -85,6 +85,18 @@ fn secrets_are_gone_from_every_format() {
 }
 
 #[test]
+fn review_clean_preserves_original_if_paths_coincide() -> Result<()> {
+    let tmp = crate::Work::new("review")?;
+    let path = tmp.dir.join("image.jpg");
+    let original = include_bytes!("../../tests/samples/a.jpg");
+    std::fs::write(&path, original)?;
+    let plan = clean(&path)?.unwrap();
+    assert!(plan.save(&path, &path).is_err());
+    assert_eq!(std::fs::read(&path)?, original.as_slice());
+    Ok(())
+}
+
+#[test]
 fn pictures_keep_every_pixel() {
     let mut n = 0;
     for (name, raw) in samples() {

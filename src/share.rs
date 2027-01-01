@@ -863,7 +863,7 @@ fn parse_range(raw: &str, size: u64) -> Option<(u64, u64)> {
         (false, false) => (a.parse().ok()?, b.parse::<u64>().ok()?.saturating_add(1).min(size)),
         (true, true) => return None,
     };
-    (start < end || (start == size && size == 0)).then_some((start, end))
+    (start < end).then_some((start, end))
 }
 
 async fn file(
@@ -882,7 +882,8 @@ async fn file(
     let Ok(Ok(mut f)) = tokio::task::spawn_blocking(move || e.open()).await else {
         return StatusCode::GONE.into_response();
     };
-    let range = headers.get(header::RANGE).and_then(|v| v.to_str().ok());
+    // У пустого файла нет последнего байта для Content-Range (RFC 9110 §14.2).
+    let range = headers.get(header::RANGE).filter(|_| entry.size > 0).and_then(|v| v.to_str().ok());
     let (start, end, code) = match range {
         None => (0, entry.size, StatusCode::OK),
         Some(raw) => match parse_range(raw, entry.size) {
@@ -1046,6 +1047,23 @@ mod tests {
         assert!(s.session(&h).is_none());
         h.insert("x-session", id.parse().unwrap());
         assert_eq!(s.session(&h), Some(id));
+    }
+
+    #[tokio::test]
+    async fn review_empty_file_ranges_have_no_last_byte() -> Result<()> {
+        let tmp = crate::Work::new("review")?;
+        let path = tmp.dir.join("empty");
+        std::fs::write(&path, [])?;
+        let share = Share::new(collect(&[path])?, None, true);
+        for value in ["bytes=0-", "bytes=0-0"] {
+            let mut headers = HeaderMap::new();
+            headers.insert(header::RANGE, HeaderValue::from_static(value));
+            let response = file(State(share.clone()), UrlPath((share.token(), 0)), headers).await;
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(response.headers()[header::CONTENT_LENGTH], "0");
+            assert!(!response.headers().contains_key(header::CONTENT_RANGE));
+        }
+        Ok(())
     }
 
     #[test]
