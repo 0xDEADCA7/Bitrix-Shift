@@ -178,11 +178,11 @@ impl Clean {
         self.read_from(&Src::File(file, original), pos, buf).map_err(io::Error::other)
     }
 
-    /// Записывает чистый файл на диск.
+    /// Создаёт новый файл. Существующий путь может вести к самому оригиналу.
     pub fn save(&self, from: &Path, to: &Path) -> Result<()> {
         let f = File::open(from)?;
         let size = f.metadata()?.len();
-        let mut out = io::BufWriter::with_capacity(1 << 20, File::create(to)?);
+        let mut out = io::BufWriter::with_capacity(1 << 20, File::create_new(to)?);
         let mut buf = vec![0; 1 << 20];
         let mut pos = 0;
         while pos < self.len {

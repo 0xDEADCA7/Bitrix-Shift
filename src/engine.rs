@@ -23,7 +23,7 @@ use crate::{
     nat::{NatKind, NatOptions, Report},
     p2p,
     people::{Desk, People},
-    share::{Dirty, Manifest, Remote, Share, collect, number, scrub},
+    share::{Dirty, Entry, Manifest, Remote, Share, collect, number, scrub},
     tor, torrent, tunnel,
 };
 
@@ -54,7 +54,7 @@ pub struct Job {
     pub nat: NatOptions,
     pub ngrok: String,
     pub privacy: Privacy,
-    /// Человек согласился отправить файлы, которые не удалось очистить.
+    /// Подтвердить только последний показанный список для этих же путей.
     pub dirty: bool,
     /// Отправить контакту. Канал тогда не важен: это всегда Tor, а P2P — если он разрешён.
     pub to: Option<Contact>,
@@ -92,6 +92,7 @@ pub struct View {
     pub nat: NatCheck,
     pub nearby: Vec<lan::Nearby>,
     pub people: People,
+    pending: Option<Prepared>,
     send_gen: u64,
     recv_gen: u64,
 }
@@ -138,6 +139,7 @@ impl Engine {
                 nat: NatCheck::Unknown,
                 nearby: vec![],
                 people,
+                pending: None,
                 send_gen: 0,
                 recv_gen: 0,
             })),
@@ -168,6 +170,7 @@ impl Engine {
     // ------------------------------------------------------------ отправка
 
     pub fn share(&mut self, job: Job) {
+        let approved = if job.dirty { self.view().pending.take() } else { None };
         self.stop();
         let gen_id = {
             let mut v = self.view();
@@ -176,10 +179,11 @@ impl Engine {
             v.send_gen
         };
         let (view, repaint) = (self.view.clone(), self.repaint.clone());
-        let set = move |s: Send| {
+        let set = move |s: Send, pending: Option<Prepared>| {
             let mut v = view.lock().unwrap();
             if v.send_gen == gen_id {
                 v.send = s;
+                v.pending = pending;
             }
             drop(v);
             repaint();
@@ -194,19 +198,19 @@ impl Engine {
                 biased;
                 _ = token.cancelled() => return crate::settle().await,
                 r = async {
-                    let status = |s: &str| set(Send::Starting(s.into()));
+                    let status = |s: &str| set(Send::Starting(s.into()), None);
                     let pass = guests(&job, &status).await;
-                    start(job, status).await.map(|(live, running)| (live, running, pass))
+                    start(job, approved, status).await.map(|(live, running)| (live, running, pass))
                 } => r,
             };
             match started {
-                Err(e) => set(match e.downcast::<Unclean>() {
-                    Ok(u) => Send::Unclean(u.0),
-                    Err(e) => Send::Failed(format!("{e:#}")),
-                }),
+                Err(e) => match e.downcast::<Unclean>() {
+                    Ok(u) => set(Send::Unclean(u.0), Some(u.1)),
+                    Err(e) => set(Send::Failed(format!("{e:#}")), None),
+                },
                 Ok((live, running, _pass)) => {
                     let share = live.share.clone();
-                    set(Send::Live(live));
+                    set(Send::Live(live), None);
                     loop {
                         tokio::select! {
                             _ = token.cancelled() => break,
@@ -239,6 +243,7 @@ impl Engine {
         let mut v = self.view();
         v.send_gen += 1;
         v.send = Send::Idle;
+        v.pending = None;
     }
 
     // ----------------------------------------------------------- получение
@@ -507,7 +512,13 @@ fn browser_note(p: &Privacy) -> String {
 }
 
 #[derive(Debug)]
-struct Unclean(Vec<Dirty>);
+struct Prepared {
+    paths: Vec<PathBuf>,
+    files: Vec<Entry>,
+}
+
+#[derive(Debug)]
+struct Unclean(Vec<Dirty>, Prepared);
 impl std::fmt::Display for Unclean {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(f, "не удалось очистить файлов: {}", self.0.len())
@@ -515,8 +526,8 @@ impl std::fmt::Display for Unclean {
 }
 impl std::error::Error for Unclean {}
 
-async fn start(job: Job, status: impl Fn(&str)) -> Result<(Live, Running)> {
-    let Job { paths, channel, pin, nat, ngrok, privacy, dirty, to } = job;
+async fn start(job: Job, approved: Option<Prepared>, status: impl Fn(&str)) -> Result<(Live, Running)> {
+    let Job { paths, channel, pin, nat, ngrok, privacy, to, .. } = job;
     let (channel, pin) = if to.is_some() { (Channel::Tor, None) } else { (channel, pin) };
     if privacy.hide_ip && channel != Channel::Tor {
         bail!("Включено «Скрывать IP»: работает только Tor");
@@ -527,11 +538,21 @@ async fn start(job: Job, status: impl Fn(&str)) -> Result<(Live, Running)> {
     let list = paths.clone();
     let p = privacy.clone();
     let files = tokio::task::spawn_blocking(move || -> Result<_> {
-        let mut files = collect(&list)?;
-        let left = if p.clean { scrub(&mut files) } else { vec![] };
-        if !left.is_empty() && !dirty {
-            return Err(Unclean(left).into());
-        }
+        let mut files = if let Some(batch) = approved.filter(|b| b.paths == list) {
+            // Согласие относится к показанному набору. Не подбираем новые файлы
+            // из папки и проверяем размер и дату изменения старых перед передачей.
+            for f in &batch.files {
+                f.open().with_context(|| format!("Файл {} изменился во время подготовки", f.name))?;
+            }
+            batch.files
+        } else {
+            let mut files = collect(&list)?;
+            let left = if p.clean { scrub(&mut files) } else { vec![] };
+            if !left.is_empty() {
+                return Err(Unclean(left, Prepared { paths: list, files }).into());
+            }
+            files
+        };
         if p.hide_names {
             number(&mut files);
         }
@@ -720,6 +741,57 @@ async fn receive_torrent(
     set(Recv::Loading { manifest: manifest.clone(), progress: progress.clone() });
     let files = torrent::download(&m, road, key, &dir, &progress).await?;
     set(Recv::Done { files, total: manifest.total(), dir });
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn review_new_unclean_files_need_a_new_confirmation() -> Result<()> {
+    crate::init();
+    tor::stub::on();
+    let tmp = crate::Work::new("review")?;
+    let folder = tmp.dir.join("docs");
+    std::fs::create_dir(&folder)?;
+    std::fs::write(folder.join("first.rar"), b"Rar!\x1a\x07\0")?;
+    let job = Job {
+        paths: vec![folder.clone()],
+        channel: Channel::Tor,
+        pin: None,
+        nat: Default::default(),
+        ngrok: String::new(),
+        privacy: Default::default(),
+        // Без сохранённого предупреждения один флаг не даёт согласия.
+        dirty: true,
+        to: Some(Contact::new(rand::random(), true)),
+    };
+    let (tx, rx) = std::sync::mpsc::channel();
+    let repaint = move || {
+        let _ = tx.send(());
+    };
+    let mut engine = Engine::with_book(repaint, tmp.dir.join("contacts.bin"))?;
+    let view = engine.handle();
+    let mut send = || -> Result<()> {
+        engine.share(job.clone());
+        while matches!(engine.view().send, Send::Starting(_)) {
+            rx.recv_timeout(Duration::from_secs(10))?;
+        }
+        Ok(())
+    };
+    send()?;
+    assert!(matches!(&view.lock().unwrap().send, Send::Unclean(list) if list.len() == 1));
+    std::fs::write(folder.join("second.rar"), b"Rar!\x1a\x07\0")?;
+    send()?;
+    {
+        let state = view.lock().unwrap();
+        let Send::Live(live) = &state.send else { panic!("подтверждённая раздача не началась") };
+        assert_eq!(live.share.files.len(), 1);
+        assert_eq!(live.share.files[0].path, folder.join("first.rar"));
+    }
+    send()?;
+    assert!(matches!(&view.lock().unwrap().send, Send::Unclean(list) if list.len() == 2));
+    std::fs::write(folder.join("first.rar"), b"changed!")?;
+    send()?;
+    assert!(matches!(&view.lock().unwrap().send, Send::Failed(_)));
     Ok(())
 }
 

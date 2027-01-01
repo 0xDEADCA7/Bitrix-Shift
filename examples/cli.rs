@@ -48,17 +48,16 @@ fn main() -> anyhow::Result<()> {
                 _ => anyhow::bail!("канал: p2p, lan, torrent, tor, ngrok"),
             };
             let pin = (pin != "-").then(|| pin.to_owned());
-            e.share(Job {
+            follow_send(&mut e, Job {
                 paths: files.iter().map(Into::into).collect(),
                 channel: ch,
                 pin,
                 nat,
                 ngrok: config::ngrok_token(),
                 privacy: Default::default(),
-                dirty: true,
+                dirty: false,
                 to: None,
-            });
-            follow_send(&e)
+            })
         }
         ["friend", password, ref what @ ..] => {
             e.open_book(password.into());
@@ -82,17 +81,16 @@ fn main() -> anyhow::Result<()> {
                     e.edit(&id, |c| c.p2p = set("BITRIX_DIRECT"));
                     if what[0] == "send" {
                         let to = e.view().people.get(&id).map(|p| p.contact.clone());
-                        e.share(Job {
+                        return follow_send(&mut e, Job {
                             paths: rest.iter().map(Into::into).collect(),
                             channel: Channel::Tor,
                             pin: None,
                             nat,
                             ngrok: String::new(),
                             privacy: Default::default(),
-                            dirty: true,
+                            dirty: false,
                             to,
                         });
-                        return follow_send(&e);
                     }
                     println!("ждём звонка");
                     while !e.view().people.get(&id).is_some_and(|p| p.calls()) {
@@ -138,7 +136,10 @@ fn main() -> anyhow::Result<()> {
             match bitrix::clean::clean(from.as_ref())? {
                 Some(c) => c.save(from.as_ref(), to.as_ref())?,
                 None => {
-                    std::fs::copy(from, to)?;
+                    let mut source = std::fs::File::open(from)?;
+                    let mut dest = std::fs::File::create_new(to)?;
+                    std::io::copy(&mut source, &mut dest)?;
+                    dest.sync_all()?;
                 }
             }
             Ok(())
@@ -153,16 +154,29 @@ fn nap() {
     std::thread::sleep(Duration::from_millis(200));
 }
 
-fn follow_send(e: &Engine) -> anyhow::Result<()> {
+fn follow_send(e: &mut Engine, mut job: Job) -> anyhow::Result<()> {
+    let allow = std::env::var("BITRIX_ALLOW_UNCLEAN").as_deref() == Ok("1");
+    e.share(job.clone());
     let mut last = String::new();
     loop {
+        let mut approve = false;
         let now = match &e.view().send {
             Send::Starting(s) => s.clone(),
             Send::Live(l) => format!("{}\n{} {:?}", l.link, l.note, l.share.audience()),
             Send::Failed(m) => anyhow::bail!("{m}"),
-            Send::Unclean(l) => anyhow::bail!("не очистились: {l:?}"),
+            Send::Unclean(l) if allow && !job.dirty => {
+                eprintln!("Отправляем без очистки: {l:?}");
+                approve = true;
+                String::new()
+            }
+            Send::Unclean(l) => anyhow::bail!("не очистились: {l:?}. Разрешить отправку: BITRIX_ALLOW_UNCLEAN=1"),
             Send::Idle => String::new(),
         };
+        if approve {
+            job.dirty = true;
+            e.share(job.clone());
+            continue;
+        }
         if now != last {
             println!("{now}");
             last = now;

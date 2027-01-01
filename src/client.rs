@@ -1,7 +1,7 @@
 //! Получение: разбор ссылки и HTTP-клиент поверх любого канала.
 
 use std::{
-    collections::VecDeque,
+    collections::{BTreeSet, VecDeque},
     path::{Component, Path, PathBuf},
     sync::{
         Arc, Mutex,
@@ -206,9 +206,9 @@ pub struct Client {
     /// Ключ сквозного шифрования, если путь лежит через чужие руки.
     seal: Option<Key>,
     conn: Option<SendRequest<Body>>,
-    /// Временные имена всех файлов и папка загрузок.
+    /// Временные имена файлов и только те папки, которые создала эта загрузка.
     parts: Vec<PathBuf>,
-    root: PathBuf,
+    created_dirs: Arc<Mutex<Vec<PathBuf>>>,
     /// Запись мелких файлов: идёт в стороне и при отмене заканчивается не сразу.
     disk: TaskTracker,
     /// Каким путём удалось соединиться: показываем человеку.
@@ -260,7 +260,7 @@ impl Client {
             seal,
             conn: None,
             parts: vec![],
-            root: PathBuf::new(),
+            created_dirs: Default::default(),
             disk: Default::default(),
             route,
         }
@@ -313,7 +313,7 @@ impl Client {
             seal: self.seal,
             conn: None,
             parts: vec![],
-            root: PathBuf::new(),
+            created_dirs: Default::default(),
             disk: self.disk.clone(),
             route: String::new(),
         }
@@ -328,7 +328,7 @@ impl Client {
             seal: None,
             conn: None,
             parts: vec![],
-            root: PathBuf::new(),
+            created_dirs: Default::default(),
             disk: Default::default(),
             route: "Локальная сеть".into(),
         };
@@ -449,7 +449,6 @@ impl Client {
         // Последние мелкие файлы могли ещё не лечь на диск.
         self.disk.close();
         self.disk.wait().await;
-        let mut dirs = std::collections::BTreeSet::new();
         for part in std::mem::take(&mut self.parts) {
             for _ in 0..10 {
                 match tokio::fs::remove_file(&part).await {
@@ -458,10 +457,10 @@ impl Client {
                 }
                 tokio::time::sleep(Duration::from_millis(50)).await;
             }
-            dirs.extend(part.ancestors().skip(1).take_while(|d| **d != self.root).map(Path::to_owned));
         }
         // Вложенные папки идут раньше внешних.
-        for dir in dirs.iter().rev() {
+        let dirs = std::mem::take(&mut *self.created_dirs.lock().unwrap());
+        for dir in dirs.into_iter().rev() {
             let _ = tokio::fs::remove_dir(dir).await;
         }
     }
@@ -581,16 +580,16 @@ impl Client {
             .enumerate()
             .map(|(i, (name, f))| {
                 let target = dest.join(name);
-                let part = target.with_file_name(format!(
-                    "{}.{}.part",
-                    target.file_name().unwrap().to_string_lossy(),
-                    &blake3::hash(format!("{}/{i}", self.base).as_bytes()).to_hex()[..8]
-                ));
+                let part = part_path(&target, &self.base, i);
                 Piece { i, size: f.size, part, target, counted: 0, hash: None, broken: 0 }
             })
             .collect();
+        // Один проход до запуска работников, в том числе для пакетной записи.
+        // discard дождётся завершения даже при отмене во время создания папок.
+        let root = dest.to_owned();
+        let created = self.created_dirs.clone();
+        self.disk.spawn_blocking(move || prepare_dirs(&root, &names, &created)).await??;
         self.parts = pieces.iter().map(|p| p.part.clone()).collect();
-        self.root = dest.to_owned();
         let out = if batch && pieces.len() > 1 {
             progress.batch.store(true, Ordering::Relaxed);
             self.in_bulk(pieces, progress).await?
@@ -598,6 +597,7 @@ impl Client {
             self.one_by_one(pieces, progress).await?
         };
         self.parts.clear();
+        self.created_dirs.lock().unwrap().clear();
         Ok(out)
     }
 
@@ -766,7 +766,6 @@ impl Client {
         if p.hash.is_some() {
             return Ok(());
         }
-        tokio::fs::create_dir_all(p.part.parent().unwrap()).await.map_err(disk)?;
         let mut opts = tokio::fs::OpenOptions::new();
         opts.create(true).read(true).write(true).truncate(false);
         // Вторая копия Bitrix не должна писать в тот же файл.
@@ -1050,7 +1049,6 @@ async fn next(body: &mut Body, silence: Duration, progress: &Progress) -> Result
 /// Кладёт маленький файл на диск целиком.
 fn save(part: &Path, data: &[u8]) -> Result<blake3::Hash> {
     let write = || {
-        std::fs::create_dir_all(part.parent().unwrap())?;
         let mut f = std::fs::File::create(part)?;
         std::io::Write::write_all(&mut f, data)?;
         f.sync_all()
@@ -1096,12 +1094,66 @@ fn disk(e: std::io::Error) -> anyhow::Error {
     Fatal::new(format!("Не удалось записать файл: {e}"))
 }
 
+fn prepare_dirs(root: &Path, names: &[PathBuf], created: &Mutex<Vec<PathBuf>>) -> Result<()> {
+    std::fs::create_dir_all(root).map_err(disk)?;
+    let mut dirs = BTreeSet::new();
+    for name in names {
+        for dir in name.ancestors().skip(1) {
+            if dir.as_os_str().is_empty() || !dirs.insert(dir) {
+                break;
+            }
+        }
+    }
+    // В порядке путей родитель предшествует своим подпапкам.
+    for dir in dirs {
+        let path = root.join(dir);
+        match std::fs::create_dir(&path) {
+            Ok(()) => created.lock().unwrap().push(path),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && path.is_dir() => {}
+            Err(e) => return Err(disk(e)),
+        }
+    }
+    Ok(())
+}
+
+fn component_len(name: &str) -> usize {
+    #[cfg(windows)]
+    return name.encode_utf16().count();
+    #[cfg(not(windows))]
+    return name.len();
+}
+
+fn part_path(target: &Path, base: &str, index: usize) -> PathBuf {
+    let id = blake3::hash(format!("{base}/{index}").as_bytes()).to_hex();
+    // Оставляем старое имя для докачки, если оно помещается на диске.
+    let leaf = target.file_name().unwrap().to_string_lossy();
+    let name = format!("{leaf}.{}.part", &id[..8]);
+    if component_len(&name) <= 255 {
+        target.with_file_name(name)
+    } else {
+        target.with_file_name(format!(".bitrix-{id}.part"))
+    }
+}
+
 /// Переименовывает готовый файл, не затирая существующие.
 pub async fn publish(part: &Path, target: &Path) -> Result<PathBuf> {
-    let stem = target.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    let ext = target.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let mut stem = target.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let mut ext = target.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
     for n in 0..10_000 {
-        let to = if n == 0 { target.to_owned() } else { target.with_file_name(format!("{stem} ({n}){ext}")) };
+        let to = if n == 0 {
+            target.to_owned()
+        } else {
+            let suffix = format!(" ({n})");
+            // Оставляем место под номер, даже если исходное имя занимало весь лимит.
+            if component_len(&ext) + component_len(&suffix) >= 255 {
+                stem.push_str(&ext);
+                ext.clear();
+            }
+            while component_len(&stem) + component_len(&suffix) + component_len(&ext) > 255 {
+                stem.pop();
+            }
+            target.with_file_name(format!("{stem}{suffix}{ext}"))
+        };
         // create_new занимает имя атомарно, rename затем заменяет пустышку. Между ними
         // нет ожиданий, поэтому отмена не оставит пустой файл.
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&to) {
@@ -1133,7 +1185,7 @@ pub fn safe_path(name: &str) -> Result<PathBuf> {
                 && stem.chars().count() == 4
                 && stem.chars().nth(3).is_some_and(|c| c.is_ascii_digit() || "¹²³".contains(c)));
         let bad = part.is_empty()
-            || part.len() > 255
+            || component_len(part) > 255
             || part.ends_with(['.', ' '])
             || device
             || part.chars().any(|c| c.is_control() || r#"\:*?"<>|"#.contains(c));
@@ -1148,6 +1200,38 @@ pub fn safe_path(name: &str) -> Result<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn review_unicode_filename() -> Result<()> {
+        let dir = crate::Work::new("review")?;
+        let leaf = format!("{}.txt", "ф".repeat(251));
+        let target = dir.dir.join(safe_path(&leaf)?);
+        std::fs::write(&target, b"original")?;
+        assert!(safe_path(&format!("{leaf}x")).is_err());
+        let part = part_path(&target, "test", 0);
+        std::fs::write(&part, b"download")?;
+        let saved = publish(&part, &target).await?;
+        assert_eq!(std::fs::read(target)?, b"original");
+        assert_eq!(std::fs::read(saved)?, b"download");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn review_cancel_keeps_preexisting_folders() -> Result<()> {
+        let dir = crate::Work::new("review")?;
+        let original = dir.dir.join("existing");
+        std::fs::create_dir(&original)?;
+        let dialer = Dialer::Tcp { host: "127.0.0.1".into(), port: 0 };
+        let mut c = Client::over(dialer, String::new(), None, String::new());
+        prepare_dirs(&dir.dir, &[PathBuf::from("existing/new/nested/file.txt")], &c.created_dirs)?;
+        assert!(original.join("new/nested").is_dir());
+        c.parts.push(original.join("planned.txt.00000000.part"));
+        c.discard().await;
+        assert!(original.is_dir(), "удалена ранее существовавшая папка");
+        assert!(!original.join("new").exists());
+        Ok(())
+    }
 
     #[test]
     fn hostile_names_are_rejected() {

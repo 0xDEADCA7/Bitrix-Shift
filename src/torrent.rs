@@ -377,13 +377,35 @@ async fn new_session(network: bool) -> Result<Arc<Session>> {
     Session::new_with_opts(dir, opts).await.context("Не удалось запустить BitTorrent")
 }
 
+/// Владеет только нашей регистрацией. Запуск могут отменить до создания Host
+/// или пока готовый Host ждёт другие ветки join!.
+struct Registration {
+    session: Arc<Session>,
+    id: Option<usize>,
+    temp: Option<Work>,
+}
+
+impl Drop for Registration {
+    fn drop(&mut self) {
+        if let Some(id) = self.id.take()
+            && let Ok(rt) = tokio::runtime::Handle::try_current()
+        {
+            let session = self.session.clone();
+            let temp = self.temp.take();
+            rt.spawn(CLEANING.track_future(async move {
+                let _ = session.delete(id.into(), false).await;
+                drop(temp);
+            }));
+        }
+    }
+}
+
 pub struct Host {
     pub link: String,
-    session: Arc<Session>,
     handle: Arc<librqbit::ManagedTorrent>,
+    registration: Registration,
     road: Option<p2p::Host>,
     ports: Ports,
-    _temp: Option<Work>,
 }
 
 impl Host {
@@ -423,24 +445,46 @@ impl Host {
             let (files, manifest, out) = (share.files.clone(), share.manifest(), to.clone());
             tokio::task::spawn_blocking(move || pack(&files, &manifest, &key, &out)).await??;
             (to, "files.bitrix".to_owned(), Some(Seal { salt, check: check(&key) }))
-        } else if let [one] = paths
-            && share.files.iter().all(Entry::untouched)
+        } else if let ([one], [f]) = (paths, share.files.as_slice())
+            && *one == f.path
+            && f.untouched()
         {
+            // Лишь одиночный файл можно отдать напрямую. Передача папки в
+            // create_torrent заново обошла бы её после проверки метаданных.
+            f.open()?;
             temp = None;
-            (one.clone(), one.file_name().unwrap_or_default().to_string_lossy().into_owned(), None)
+            (one.clone(), f.name.clone(), None)
         } else {
             status("Готовим файлы");
-            let single = if let [f] = &share.files[..] { !f.name.contains('/') } else { false };
-            let name = if single { share.files[0].name.clone() } else { "Files".to_owned() };
             let dir = work.join("out");
-            let (files, d) = (share.files.clone(), if single { dir.clone() } else { dir.join(&name) });
+            let files = share.files.clone();
+            // Имя для magnet и корень дерева берём только из проверенного списка.
+            let (name, d) = match files.as_slice() {
+                [f] if !f.name.contains('/') => (f.name.clone(), dir.clone()),
+                [first, ..] if paths.len() == 1
+                    && files.iter().all(Entry::untouched)
+                    && let Some((root, _)) = first.name.split_once('/') => (root.to_owned(), dir.clone()),
+                _ => ("Files".to_owned(), dir.join("Files")),
+            };
             tokio::task::spawn_blocking(move || -> Result<()> {
                 for f in &files {
                     let to = d.join(safe_path(&f.name)?);
                     std::fs::create_dir_all(to.parent().unwrap())?;
-                    // Жёсткая ссылка не занимает места; на другом диске остаётся копия.
-                    if f.clean.is_some() || std::fs::hard_link(&f.path, &to).is_err() {
-                        std::io::copy(&mut f.open()?, &mut File::create(&to)?)?;
+                    let mut source = f.open()?;
+                    if f.clean.is_none() {
+                        match std::fs::hard_link(&f.path, &to) {
+                            Ok(()) => continue,
+                            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                                bail!("Файл с именем «{}» уже есть", f.name);
+                            }
+                            // На другом томе жёсткая ссылка невозможна.
+                            Err(_) => {}
+                        }
+                    }
+                    // Существующий путь может быть жёсткой ссылкой на оригинал.
+                    let mut copy = File::create_new(&to)?;
+                    if std::io::copy(&mut source, &mut copy)? != f.size {
+                        bail!("Файл {} изменился во время упаковки", f.name);
                     }
                 }
                 Ok(())
@@ -455,7 +499,7 @@ impl Host {
             &BlockingSpawner::new(4),
         )
         .await?;
-        let handle = session
+        let added = session
             .add_torrent(
                 AddTorrent::from_bytes(made.as_bytes()?),
                 Some(AddTorrentOptions {
@@ -465,9 +509,11 @@ impl Host {
                     ..Default::default()
                 }),
             )
-            .await?
-            .into_handle()
-            .context("Торрент не добавлен")?;
+            .await?;
+        let AddTorrentResponse::Added(id, handle) = added else {
+            bail!("Этот торрент уже скачивается или раздаётся здесь");
+        };
+        let registration = Registration { session: session.clone(), id: Some(id), temp };
         handle.wait_until_initialized().await?;
 
         let size = handle.stats().total_bytes;
@@ -479,7 +525,7 @@ impl Host {
         if let Some(s) = &seal {
             link += &format!("&x.b2={}", hex::encode([&s.salt[..], &s.check].concat()));
         }
-        Ok(Self { link, session, handle, road: None, ports: Ports::default(), _temp: temp })
+        Ok(Self { link, handle, registration, road: None, ports: Ports::default() })
     }
 
     /// Передаёт раздаче, кому и сколько отдано.
@@ -517,7 +563,9 @@ impl Host {
     }
 
     pub async fn close(mut self) {
-        let _ = self.session.delete(self.handle.id().into(), false).await;
+        if self.registration.session.delete(self.handle.id().into(), false).await.is_ok() {
+            self.registration.id = None;
+        }
         if let Some(r) = self.road.take() {
             r.close().await;
         }
@@ -773,6 +821,134 @@ async fn download_in(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Проверяем подготовку без DHT, внешних адресов и проброса портов.
+    async fn review_session(dir: PathBuf) -> Result<Arc<Session>> {
+        let opts = SessionOptions {
+            dht: None,
+            listen: None,
+            disable_local_service_discovery: true,
+            ..Default::default()
+        };
+        Ok(Session::new_with_opts(dir, opts).await?)
+    }
+
+    #[cfg(windows)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn review_torrent_preserves_both_originals() -> Result<()> {
+        crate::init();
+        let tmp = Work::new("review")?;
+        let a = tmp.dir.join("one/Отчёт.txt");
+        let b = tmp.dir.join("two/отчёт.txt");
+        std::fs::create_dir_all(a.parent().unwrap())?;
+        std::fs::create_dir_all(b.parent().unwrap())?;
+        std::fs::write(&a, "first")?;
+        std::fs::write(&b, "second")?;
+        let paths = [a.clone(), b.clone()];
+        let mut files = crate::share::collect(&paths)?;
+        assert!(crate::share::scrub(&mut files).is_empty());
+        let share = Share::new(files, None, false);
+        let session = review_session(tmp.dir.clone()).await?;
+        // Допустим как отказ при коллизии, так и переименование копии.
+        if let Ok(host) = Host::start_in(session.clone(), &paths, &share, |_| {}).await {
+            host.close().await;
+        }
+        session.stop().await;
+        assert_eq!(std::fs::read_to_string(a)?, "first");
+        assert_eq!(std::fs::read_to_string(b)?, "second");
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn review_numbered_files_hide_parent_directory() -> Result<()> {
+        crate::init();
+        let tmp = Work::new("review")?;
+        let folder = tmp.dir.join("OriginalFolder");
+        std::fs::create_dir(&folder)?;
+        std::fs::write(folder.join("1.txt"), "example")?;
+        let paths = [folder];
+        let mut files = crate::share::collect(&paths)?;
+        assert!(crate::share::scrub(&mut files).is_empty());
+        crate::share::number(&mut files);
+        assert_eq!(files[0].name, "1.txt");
+        let share = Share::new(files, None, false);
+        let session = review_session(tmp.dir.clone()).await?;
+        let host = Host::start_in(session.clone(), &paths, &share, |_| {}).await?;
+        let name = Magnet::parse(&host.link)?.name;
+        host.close().await;
+        session.stop().await;
+        assert_ne!(name, "OriginalFolder");
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn review_torrent_only_uses_the_checked_file_list() -> Result<()> {
+        crate::init();
+        let tmp = Work::new("review")?;
+        let folder = tmp.dir.join("Album");
+        std::fs::create_dir(&folder)?;
+        std::fs::write(folder.join("first.txt"), "example")?;
+        let paths = [folder];
+        let mut files = crate::share::collect(&paths)?;
+        assert!(crate::share::scrub(&mut files).is_empty());
+        let share = Share::new(files, None, false);
+        let session = review_session(tmp.dir.clone()).await?;
+        std::fs::write(paths[0].join("later.jpg"), include_bytes!("../tests/samples/a.jpg"))?;
+        let host = Host::start_in(session.clone(), &paths, &share, |_| {}).await?;
+        assert_eq!(host.handle.stats().total_bytes, share.total());
+        assert_eq!(Magnet::parse(&host.link)?.name, "Album");
+        host.close().await;
+        session.stop().await;
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn review_duplicate_start_keeps_first_torrent() -> Result<()> {
+        crate::init();
+        let tmp = Work::new("review")?;
+        let paths = [tmp.dir.join("demo.txt")];
+        std::fs::write(&paths[0], "example")?;
+        let share = Share::new(crate::share::collect(&paths)?, None, false);
+        let session = review_session(tmp.dir.clone()).await?;
+        let host = Host::start_in(session.clone(), &paths, &share, |_| {}).await?;
+        assert!(Host::start_in(session.clone(), &paths, &share, |_| {}).await.is_err());
+        crate::settle().await;
+        assert_eq!(session.with_torrents(|items| items.count()), 1);
+        host.close().await;
+        assert_eq!(session.with_torrents(|items| items.count()), 0);
+        session.stop().await;
+        Ok(())
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn review_cancel_while_waiting_for_other_routes() -> Result<()> {
+        crate::init();
+        let tmp = Work::new("review")?;
+        let paths = [tmp.dir.join("demo.txt")];
+        std::fs::write(&paths[0], "example")?;
+        let share = Share::new(crate::share::collect(&paths)?, None, false);
+        let session = review_session(tmp.dir.clone()).await?;
+        let ready = tokio::sync::Notify::new();
+        let startup = async {
+            let register = async {
+                let host = Host::start_in(session.clone(), &paths, &share, |_| {}).await.unwrap();
+                ready.notify_one();
+                host
+            };
+            // Имитируем ещё не закончившуюся проверку сети в Host::start.
+            tokio::join!(register, std::future::pending::<()>())
+        };
+        tokio::select! {
+            _ = ready.notified() => {}
+            _ = startup => unreachable!(),
+            _ = tokio::time::sleep(Duration::from_secs(30)) => panic!("startup timed out"),
+        }
+        crate::settle().await;
+        let remaining = session.with_torrents(|items| items.count());
+        session.stop().await;
+        assert_eq!(remaining, 0, "торрент остался в сессии после отмены запуска");
+        Ok(())
+    }
 
     fn sealed(data: &[u8], key: &[u8; 32]) -> Vec<u8> {
         let mut out = Vec::new();
