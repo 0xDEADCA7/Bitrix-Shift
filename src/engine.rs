@@ -72,7 +72,7 @@ pub enum Send {
 pub enum Recv {
     Idle,
     Connecting(String),
-    Pin { error: Option<String>, busy: bool },
+    Pin { error: Option<String>, busy: bool, digits: usize },
     Offer { manifest: Manifest, route: String },
     Loading { manifest: Manifest, progress: Arc<Progress> },
     Done { files: Vec<PathBuf>, total: u64, dir: PathBuf },
@@ -332,7 +332,7 @@ impl Engine {
     }
 
     pub fn unlock(&self, pin: String) {
-        if let Recv::Pin { error, busy } = &mut self.view().recv {
+        if let Recv::Pin { error, busy, .. } = &mut self.view().recv {
             *busy = true;
             *error = None;
         }
@@ -660,7 +660,7 @@ async fn receive(
         Link::Near { host, port } if !hide_ip => {
             let mut error = None;
             loop {
-                set(Recv::Pin { error: error.take(), busy: false });
+                set(Recv::Pin { error: error.take(), busy: false, digits: 6 });
                 let pin = want_pin(&mut rx).await?;
                 match Client::near(&host, port, &pin).await? {
                     Ok(c) => break c,
@@ -687,7 +687,7 @@ async fn accept(
         }
         let mut error = None;
         loop {
-            set(Recv::Pin { error: error.take(), busy: false });
+            set(Recv::Pin { error: error.take(), busy: false, digits: 6 });
             let pin = want_pin(rx).await?;
             match client.unlock(&pin).await? {
                 Unlock::Open => break,
@@ -717,10 +717,10 @@ async fn receive_torrent(
     // Путь ищем сразу: пока человек вводит PIN-код, он успеет открыться.
     let road = torrent::Road::new(&m, nat).await;
     let road = road.as_ref();
-    let (key, manifest) = if m.seal.is_some() {
+    let (key, manifest) = if let Some(seal) = &m.seal {
         let mut error = None;
         let key = loop {
-            set(Recv::Pin { error: error.take(), busy: false });
+            set(Recv::Pin { error: error.take(), busy: false, digits: seal.digits });
             let pin = want_pin(&mut rx).await?;
             match m.unlock(&pin).await? {
                 Some(k) => break k,

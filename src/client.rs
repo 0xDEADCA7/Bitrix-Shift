@@ -1135,6 +1135,19 @@ fn part_path(target: &Path, base: &str, index: usize) -> PathBuf {
     }
 }
 
+/// Метка «из интернета», как у браузеров: по ней Windows предупреждает о чужих
+/// программах. Откуда файл, не пишем. На дисках без таких меток обходимся без неё.
+fn mark(_file: &Path) {
+    #[cfg(windows)]
+    {
+        let mut name = _file.as_os_str().to_owned();
+        name.push(":Zone.Identifier");
+        if let Err(e) = std::fs::write(name, "[ZoneTransfer]\r\nZoneId=3\r\n") {
+            tracing::debug!("метка не поставилась: {e}");
+        }
+    }
+}
+
 /// Переименовывает готовый файл, не затирая существующие.
 pub async fn publish(part: &Path, target: &Path) -> Result<PathBuf> {
     let mut stem = target.file_stem().unwrap_or_default().to_string_lossy().into_owned();
@@ -1159,6 +1172,7 @@ pub async fn publish(part: &Path, target: &Path) -> Result<PathBuf> {
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&to) {
             Ok(f) => {
                 drop(f);
+                mark(part);
                 if let Err(e) = std::fs::rename(part, &to) {
                     let _ = std::fs::remove_file(&to);
                     return Err(e).with_context(|| format!("Не удалось сохранить {}", to.display()));
@@ -1175,6 +1189,8 @@ pub async fn publish(part: &Path, target: &Path) -> Result<PathBuf> {
 /// Имя приходит от чужого устройства: пускаем только обычные относительные
 /// пути, иначе можно записать файл за пределы папки загрузок.
 pub fn safe_path(name: &str) -> Result<PathBuf> {
+    // Эти знаки разворачивают текст: «фотоgpj.exe» выглядело бы как «фотоexe.jpg».
+    let name = &name.replace(|c| matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'), "");
     const RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
     let mut out = PathBuf::new();
     for part in name.split('/') {
@@ -1230,6 +1246,29 @@ mod tests {
         c.discard().await;
         assert!(original.is_dir(), "удалена ранее существовавшая папка");
         assert!(!original.join("new").exists());
+        Ok(())
+    }
+
+    #[test]
+    fn names_show_their_real_ending() {
+        assert_eq!(safe_path("фото\u{202E}gpj.exe").unwrap(), Path::new("фотоgpj.exe"));
+        assert_eq!(safe_path("\u{2066}a\u{2069}/b").unwrap(), Path::new("a/b"));
+        assert!(safe_path(".\u{202E}.").is_err() && safe_path("\u{202E}").is_err());
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn received_files_are_marked() -> Result<()> {
+        let dir = crate::Work::new("mark")?;
+        let (part, target) = (dir.dir.join("a.part"), dir.dir.join("setup.exe"));
+        for name in ["setup.exe", "setup (1).exe"] {
+            std::fs::write(&part, b"MZ")?;
+            let saved = publish(&part, &target).await?;
+            assert_eq!(saved, dir.dir.join(name));
+            assert_eq!(std::fs::read(&saved)?, b"MZ");
+            let zone = std::fs::read_to_string(format!("{}:Zone.Identifier", saved.display()))?;
+            assert_eq!(zone, "[ZoneTransfer]\r\nZoneId=3\r\n");
+        }
         Ok(())
     }
 

@@ -146,7 +146,7 @@ fn send_and_receive_by_hand() {
         rx.get_by_label(wrong).click();
         rx.step();
     }
-    until(&mut rx, "отказ", 10, |s| matches!(s.engine.view().recv, Recv::Pin { error: Some(_), busy: false }));
+    until(&mut rx, "отказ", 10, |s| matches!(s.engine.view().recv, Recv::Pin { error: Some(_), busy: false, .. }));
     settle(&mut rx);
     shot(&mut rx, "06b-pin-wrong");
     for c in pin.chars() {
@@ -196,6 +196,22 @@ fn other_screens() {
     settle(&mut h);
     shot(&mut h, "12-failed");
     handle.lock().unwrap().send = Send::Idle;
+    settle(&mut h);
+
+    // В Torrent PIN-код длиннее: двенадцать цифр в одну строку.
+    handle.lock().unwrap().recv = Recv::Pin { error: None, busy: false, digits: 12 };
+    h.get_by_label("Получить").click();
+    settle(&mut h);
+    for c in "1234567".chars() {
+        h.get_by_label(&c.to_string()).click();
+        h.step();
+    }
+    settle(&mut h);
+    assert_eq!(h.state().pin, "1234567", "код ушёл раньше времени");
+    shot(&mut h, "06c-pin-long");
+    h.state_mut().pin.clear();
+    handle.lock().unwrap().recv = Recv::Idle;
+    h.get_by_label("Отправить").click();
     settle(&mut h);
 
     h.get_by_label("Ngrok").click();
@@ -647,6 +663,7 @@ fn language_switch() {
         h.get_by_label(t("Настройки")).click();
         settle(&mut h);
         let _ = h.get_by_label(lang.translate("Создать ссылку"));
+        h.state_mut().notice = Some(t("Настройки сбросились, IP скрывается").into());
         h.event(egui::Event::PointerGone);
         settle(&mut h);
         shot(&mut h, &format!("{}-send", lang.code()));

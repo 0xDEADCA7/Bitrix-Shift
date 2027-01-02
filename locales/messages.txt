@@ -71,6 +71,7 @@ QR из картинки|Scan QR from image|QR aus Bild|QR z obrazu|QR із зо
 Устройства с Bitrix в вашей сети появятся здесь|Bitrix devices on your network will appear here|Bitrix-Geräte im Netzwerk erscheinen hier|Tu pojawią się urządzenia z Bitrix w sieci lokalnej|Тут з’являться пристрої з Bitrix у вашій мережі
 Включено «Скрывать IP»: открываются ссылки Tor и Ngrok|IP hidden. Only Tor and Ngrok links work|IP verborgen. Nur Tor- und Ngrok-Links verfügbar|IP ukryte. Działają tylko linki Tor i Ngrok|IP приховано. Доступні посилання Tor і Ngrok
 Включено «Скрывать IP»|Hide IP is on|IP wird verborgen|Ukrywanie IP włączone|IP приховано
+Настройки сбросились, IP скрывается|Settings were reset, IP is hidden|Einstellungen zurückgesetzt, IP verborgen|Ustawienia zresetowane, IP ukryte|Налаштування скинуто, IP приховано
 Проверяем|Checking|Prüfung läuft|Sprawdzanie|Перевіряємо
 Приватность|Privacy|Privatsphäre|Prywatność|Приватність
 Чистить метаданные|Remove metadata|Metadaten entfernen|Usuń metadane|Видаляти метадані

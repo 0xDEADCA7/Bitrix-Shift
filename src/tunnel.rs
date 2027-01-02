@@ -63,7 +63,7 @@ impl Host {
             .map_err(|e| explain(&e))?;
         let mut listener = session.http_endpoint().listen().await.map_err(|e| explain(&e))?;
         let link = format!("{}{}", listener.url().trim_end_matches('/'), share.path());
-        let router = share.outer();
+        let router = share.outer(false);
         let mut tasks = JoinSet::new();
         tasks.spawn(async move {
             let _session = session;

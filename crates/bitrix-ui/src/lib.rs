@@ -568,14 +568,23 @@ pub fn choice(
     changed
 }
 
+/// A six-digit PIN.
 pub fn pin_cells(p: &Painter, y: f32, digits: &str, active: bool) {
+    code_cells(p, y, digits, 6, active);
+}
+
+/// A code of any length on one line. Codes longer than six digits are split into groups of four.
+pub fn code_cells(p: &Painter, y: f32, digits: &str, count: usize, active: bool) {
     let theme = Theme::current(p.ctx());
-    let w = (FULL - 40.0) / 6.0;
-    for i in 0..6 {
-        let r = rect(X + i as f32 * (w + 8.0), y, w, 58.0);
+    let (gap, group, corner) = if count > 6 { (4.0, 12.0, 11) } else { (8.0, 0.0, 18) };
+    let groups = if count > 6 { (count - 1) / 4 } else { 0 };
+    let w = (FULL - gap * (count.max(1) - 1) as f32 - group * groups as f32) / count.max(1) as f32;
+    for i in 0..count {
+        let breaks = if count > 6 { i / 4 } else { 0 };
+        let r = rect(X + i as f32 * (w + gap) + breaks as f32 * group, y, w, 58.0);
         match digits.chars().nth(i) {
             Some(c) => {
-                p.rect_filled(r, CornerRadius::same(18), theme.surface);
+                p.rect_filled(r, CornerRadius::same(corner), theme.surface);
                 text(&c.to_string()).size(24.0).weight(600.0).at(
                     p,
                     r.center(),
@@ -590,7 +599,7 @@ pub fn pin_cells(p: &Painter, y: f32, digits: &str, active: bool) {
                 };
                 p.rect_stroke(
                     r,
-                    CornerRadius::same(18),
+                    CornerRadius::same(corner),
                     Stroke::new(1.5, c),
                     StrokeKind::Inside,
                 );

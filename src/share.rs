@@ -145,18 +145,27 @@ impl Manifest {
     }
 }
 
-/// Счётчик неверных PIN-кодов. Он общий на всю раздачу: адреса клиентов в
-/// Tor и Ngrok подменить легко, поэтому считать по адресам бессмысленно.
 #[derive(Default)]
 struct Gate {
-    fails: u32,
-    locked_until: Option<Instant>,
+    /// Попытки по ссылке.
+    link: Tries,
+    /// Попытки соседей по сети. Ссылка для них не нужна, поэтому счёт отдельный:
+    /// иначе кто угодно запер бы раздачу и для тех, у кого ссылка есть.
+    near: Tries,
     sessions: HashSet<String>,
     /// Выданы под шифром PIN-кода: первое использование докажет, что код верный.
     pending: HashSet<String>,
 }
 
-impl Gate {
+/// Счётчик неверных PIN-кодов. Он общий для всех, кто пришёл этим путём: адреса
+/// клиентов в Tor и Ngrok подменить легко, поэтому считать по адресам бессмысленно.
+#[derive(Default)]
+struct Tries {
+    fails: u32,
+    locked_until: Option<Instant>,
+}
+
+impl Tries {
     fn check(&self) -> Result<(), PinError> {
         let left = self.locked_until.map_or(Duration::ZERO, |t| t.saturating_duration_since(Instant::now()));
         if left.is_zero() { Ok(()) } else { Err(PinError::Locked { wait: left.as_secs() + 1 }) }
@@ -312,8 +321,9 @@ pub fn random_id() -> String {
     URL_SAFE_NO_PAD.encode(rand::rng().random::<[u8; 16]>())
 }
 
-pub fn random_pin() -> String {
-    format!("{:06}", rand::rng().random_range(0..1_000_000))
+pub fn random_pin(digits: usize) -> String {
+    let mut rng = rand::rng();
+    (0..digits).map(|_| char::from(rng.random_range(b'0'..=b'9'))).collect()
 }
 
 impl Share {
@@ -363,14 +373,14 @@ impl Share {
         let Some(pin) = &self.pin else {
             return Ok("open".into());
         };
-        gate.check()?;
+        gate.link.check()?;
         if bool::from(pin.as_bytes().ct_eq(attempt.as_bytes())) {
-            gate.pass();
+            gate.link.pass();
             let id = random_id();
             gate.sessions.insert(id.clone());
             return Ok(id);
         }
-        Err(gate.fail())
+        Err(gate.link.fail())
     }
 
     /// Знакомство с соседом по PIN-коду (SPAKE2). Обе стороны доказывают, что
@@ -379,8 +389,8 @@ impl Share {
     fn pair(&self, theirs: &[u8]) -> Result<Paired, PinError> {
         let mut gate = self.gate.lock().unwrap();
         let pin = self.pin.as_ref().ok_or(PinError::Wrong { left: 0 })?;
-        gate.check()?;
-        let left = match gate.fail() {
+        gate.near.check()?;
+        let left = match gate.near.fail() {
             PinError::Wrong { left } => left,
             PinError::Locked { .. } => 0,
         };
@@ -412,7 +422,7 @@ impl Share {
         let mut gate = self.gate.lock().unwrap();
         let id = sent?;
         if gate.pending.remove(&id) {
-            gate.pass();
+            gate.near.pass();
             gate.sessions.insert(id.clone());
         }
         gate.sessions.contains(&id).then_some(id)
@@ -560,8 +570,13 @@ impl Share {
     }
 
     /// Роутер для каналов, где байты видит кто-то ещё: своя сеть и Ngrok.
-    pub fn outer(self: &Arc<Self>) -> Router {
-        let r = Router::new().route("/x", post(sealed)).route("/k", post(near)).with_state(self.clone());
+    /// `visible` — раздача объявлена соседям, и они могут открыть её одним PIN-кодом, без ссылки.
+    pub fn outer(self: &Arc<Self>, visible: bool) -> Router {
+        let mut r = Router::new().route("/x", post(sealed));
+        if visible && self.pin.is_some() {
+            r = r.route("/k", post(near));
+        }
+        let r = r.with_state(self.clone());
         if self.browser { r.merge(self.router()) } else { r }
     }
 
@@ -1035,6 +1050,29 @@ mod tests {
         }
         assert_eq!(s.unlock("000000"), Err(PinError::Locked { wait: 30 }));
         assert!(matches!(s.unlock("123456"), Err(PinError::Locked { .. })));
+    }
+
+    /// Сосед без ссылки не мешает тем, у кого она есть, а вне своей сети его и не слушают.
+    #[tokio::test]
+    async fn strangers_cannot_lock_the_link() {
+        let s = Share::new(vec![], Some("123456".into()), true);
+        let knock = |visible| {
+            let r = s.outer(visible);
+            async move {
+                let req = Request::post("/k").body(Body::from("junk")).unwrap();
+                tower::ServiceExt::oneshot(r, req).await.unwrap().status()
+            }
+        };
+        for _ in 0..20 {
+            assert_eq!(knock(false).await, StatusCode::NOT_FOUND);
+        }
+        assert_eq!(s.gate.lock().unwrap().near.fails, 0, "без объявления соседей не слушаем");
+        for _ in 0..5 {
+            knock(true).await;
+        }
+        assert_eq!(knock(true).await, StatusCode::TOO_MANY_REQUESTS);
+        assert!(s.unlock("123456").is_ok(), "чужие попытки заперли вход по ссылке");
+        assert_eq!(knock(true).await, StatusCode::TOO_MANY_REQUESTS, "вход по ссылке не снимает замок с соседей");
     }
 
     #[test]

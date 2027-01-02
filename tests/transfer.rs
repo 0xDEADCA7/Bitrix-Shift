@@ -38,7 +38,7 @@ fn full_cycle(name: &str, channel: Channel, nat: NatOptions) -> String {
     b.connect(&link, nat, false);
     let ask = |b: &Engine| {
         wait("запрос PIN", 70, || match &b.view().recv {
-            Recv::Pin { error, busy: false } => Some(error.clone()),
+            Recv::Pin { error, busy: false, .. } => Some(error.clone()),
             Recv::Failed(m) => panic!("{m}"),
             _ => None,
         })
@@ -187,7 +187,7 @@ fn nothing_identifies_the_sender() {
     let pin = "481902";
     let mut a = Engine::new(|| {}).unwrap();
     a.share(Job {
-        privacy: Privacy { visible: false, browser: false, hide_names: true, ..Default::default() },
+        privacy: Privacy { visible: true, browser: false, hide_names: true, ..Default::default() },
         ..job(vec![photo.clone(), note], Channel::Lan, Some(pin))
     });
     let link = link_of(&a);
@@ -203,7 +203,7 @@ fn nothing_identifies_the_sender() {
         b.connect(link, NatOptions::default(), false);
         let ask = |b: &Engine| {
             wait("запрос PIN", 20, || match &b.view().recv {
-                Recv::Pin { error, busy: false } => Some(error.clone()),
+                Recv::Pin { error, busy: false, .. } => Some(error.clone()),
                 Recv::Failed(m) => panic!("{m}"),
                 _ => None,
             })
@@ -257,14 +257,15 @@ fn nothing_identifies_the_sender() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// Пять догадок по объявлению в сети, и вход закрыт даже с верным кодом.
+/// Пять догадок по объявлению в сети, и соседям вход закрыт даже с верным кодом. По ссылке он открыт.
 #[test]
 fn nearby_pin_cannot_be_guessed() {
     let dir = temp("guess");
     let f = dir.join("a.txt");
     std::fs::write(&f, "x").unwrap();
     let mut a = Engine::new(|| {}).unwrap();
-    a.share(job(vec![f], Channel::Lan, Some("481902")));
+    let job = job(vec![f], Channel::Lan, Some("481902"));
+    a.share(Job { privacy: Privacy { visible: true, ..job.privacy.clone() }, ..job });
     let link = link_of(&a);
     let host = link.strip_prefix("http://").unwrap().split_once('/').unwrap().0.to_owned();
     let (ip, port) = host.rsplit_once(':').unwrap();
@@ -277,6 +278,9 @@ fn nearby_pin_cannot_be_guessed() {
         }
         let e = Client::near(ip, port, "481902").await.unwrap().err().expect("блокировка");
         assert!(e.contains("Подождите"), "{e}");
+        let by_link = bitrix::client::Link::parse(&link).unwrap();
+        let mut c = Client::connect(by_link, &NatOptions::default(), false, |_| {}).await.unwrap();
+        assert!(matches!(c.unlock("481902").await.unwrap(), bitrix::client::Unlock::Open));
     });
     drop(a);
     std::fs::remove_dir_all(dir).unwrap();

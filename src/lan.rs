@@ -29,7 +29,7 @@ impl Host {
             Err(_) => TcpListener::bind((any, 0)).await.context("Не удалось открыть порт")?,
         };
         let port = listener.local_addr()?.port();
-        let (router, s) = (share.outer(), share.clone());
+        let (router, s) = (share.outer(visible), share.clone());
         let mut tasks = JoinSet::new();
         tasks.spawn(async move {
             loop {

@@ -18,6 +18,7 @@ use bitrix::{
     people::Person,
     plural_files,
     share::{Audience, collect, random_pin},
+    torrent,
 };
 use eframe::egui::{
     self, Align2, CornerRadius, Id, Key, Rect, Sense, Ui, ViewportCommand,
@@ -221,6 +222,9 @@ impl App {
         };
         if !cfg!(test) {
             firewall::start(app.cfg.firewall);
+        }
+        if app.cfg.broken {
+            app.notice = Some(t("Настройки сбросились, IP скрывается").into());
         }
         if !files.is_empty() {
             app.add(&cc.egui_ctx, files);
@@ -623,7 +627,7 @@ impl App {
         }
         self.code_and_link(u, &l.link);
         match &l.share.pin {
-            Some(pin) => ui::pin_cells(&p, 528.0, pin, false),
+            Some(pin) => ui::code_cells(&p, 528.0, pin, pin.len(), false),
             None => {
                 text(t("Без PIN-кода. Файлы откроет любой, у кого есть ссылка"))
                     .color(MUTED)
@@ -656,7 +660,7 @@ impl App {
                 }
                 ui::button(u, rect(X + half + 12.0, 612.0, half, 56.0), t("Повторить"), Kind::Main).then_some(Act::Connect)
             }
-            Recv::Pin { error, busy } => self.ask_pin(u, error.as_deref(), *busy),
+            Recv::Pin { error, busy, digits } => self.ask_pin(u, error.as_deref(), *busy, *digits),
             Recv::Offer { manifest, route } => {
                 p.rect_filled(square(), CornerRadius::same(36), SURFACE);
                 summary(&p, manifest.total(), manifest.files.len());
@@ -834,7 +838,7 @@ impl App {
         act
     }
 
-    fn ask_pin(&mut self, u: &mut Ui, error: Option<&str>, busy: bool) -> Option<Act> {
+    fn ask_pin(&mut self, u: &mut Ui, error: Option<&str>, busy: bool, digits: usize) -> Option<Act> {
         let p = u.painter().clone();
         text(t("Введите PIN-код")).size(28.0).weight(600.0).at(&p, pos2(X + 4.0, 85.0), Align2::LEFT_CENTER);
         // Новая ошибка очищает поле один раз, дальше человек вводит заново.
@@ -848,7 +852,7 @@ impl App {
             _ => (t("Его знает отправитель"), MUTED),
         };
         text(hint).color(ink).at(&p, pos2(X + 4.0, 114.0), Align2::LEFT_CENTER);
-        ui::pin_cells(&p, 150.0, &self.pin, !busy);
+        ui::code_cells(&p, 150.0, &self.pin, digits, !busy);
 
         let mut typed = String::new();
         let mut back = false;
@@ -897,11 +901,11 @@ impl App {
             self.pin.pop();
         }
         for c in typed.chars() {
-            if self.pin.len() < 6 {
+            if self.pin.len() < digits {
                 self.pin.push(c);
             }
         }
-        if !typed.is_empty() && self.pin.len() == 6 {
+        if !typed.is_empty() && self.pin.len() == digits {
             self.pin_shown_error = false;
             return Some(Act::Unlock(self.pin.clone()));
         }
@@ -1016,11 +1020,13 @@ impl App {
                 self.show_code = false;
                 self.copied = None;
                 let paths = self.items.iter().map(|i| i.path.clone()).collect();
+                let channel = if self.cfg.privacy.hide_ip { Channel::Tor } else { self.channel };
+                let digits = if channel == Channel::Torrent { torrent::PIN } else { 6 };
                 self.engine.share(Job {
                     paths,
                     to: self.to.as_ref().and_then(|id| self.engine.view().people.get(id).map(|p| p.contact.clone())),
-                    channel: if self.cfg.privacy.hide_ip { Channel::Tor } else { self.channel },
-                    pin: self.cfg.pin.then(random_pin),
+                    channel,
+                    pin: self.cfg.pin.then(|| random_pin(digits)),
                     nat: self.cfg.nat.clone(),
                     ngrok: self.ngrok.clone(),
                     privacy: self.cfg.privacy.clone(),

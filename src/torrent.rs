@@ -12,13 +12,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use chacha20poly1305::{ChaCha20Poly1305, KeyInit, aead::Aead};
 use librqbit::{
     AddTorrent, AddTorrentOptions, AddTorrentResponse, CreateTorrentOptions, DhtSessionConfig, ListenerMode,
     ListenerOptions, ManagedTorrentShared, Session, SessionOptions, TorrentMetadata, create_torrent,
     spawn_utils::BlockingSpawner,
-    storage::{BoxStorageFactory, StorageFactory, StorageFactoryExt, TorrentStorage},
+    storage::{
+        BoxStorageFactory, StorageFactory, StorageFactoryExt, TorrentStorage,
+        filesystem::{FilesystemStorage, FilesystemStorageFactory},
+    },
 };
 use subtle::ConstantTimeEq;
 use tokio::{
@@ -40,6 +43,9 @@ use crate::{
 const MAGIC: &[u8; 8] = b"BITRIX\x00\x01";
 const CHUNK: usize = 64 * 1024;
 const TAG: usize = 16;
+/// Со ссылкой на руках PIN-код можно перебирать у себя сколько угодно, поэтому он
+/// вдвое длиннее: шесть цифр нашлись бы за дни, а на двенадцать уйдут тысячи лет.
+pub const PIN: usize = 12;
 
 // ---------------------------------------------------------------- ссылка
 
@@ -48,6 +54,8 @@ pub struct Seal {
     salt: [u8; 16],
     /// Позволяет сразу сказать, что PIN неверный, не скачивая файл.
     check: [u8; 8],
+    /// Сколько в PIN-коде цифр.
+    pub digits: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -77,6 +85,7 @@ impl Magnet {
         for t in &m.trackers {
             out.plain += &format!("&tr={}", percent(t));
         }
+        let mut digits = 6;
         for (k, v) in raw.split_once('?').map_or("", |x| x.1).split('&').filter_map(|p| p.split_once('=')) {
             match k {
                 "xl" => out.size = v.parse().unwrap_or(0),
@@ -85,12 +94,16 @@ impl Magnet {
                 "x.bx" => bail!("Ссылка создана старой версией Bitrix"),
                 "x.b2" => {
                     let b = hex::decode(v).ok().filter(|b| b.len() == 24).context("Ссылка повреждена")?;
-                    out.seal = Some(Seal { salt: b[..16].try_into()?, check: b[16..].try_into()? });
+                    out.seal = Some(Seal { salt: b[..16].try_into()?, check: b[16..].try_into()?, digits });
                 }
+                "x.pin" => digits = v.parse().ok().filter(|n| (1..=PIN).contains(n)).context("Ссылка повреждена")?,
                 _ => {}
             }
         }
         out.peers.truncate(8);
+        if let Some(s) = &mut out.seal {
+            s.digits = digits;
+        }
         Ok(out)
     }
 
@@ -340,6 +353,38 @@ impl TorrentStorage for ReadOnly {
     }
 }
 
+/// Имена из чужого торрента проверяем раньше, чем библиотека создаст по ним файлы:
+/// `C:x.dll` для неё обычное имя, а для Windows — путь мимо папки загрузок.
+#[derive(Clone, Default)]
+struct Guarded(FilesystemStorageFactory);
+
+impl StorageFactory for Guarded {
+    type Storage = FilesystemStorage;
+    fn create(&self, s: &ManagedTorrentShared, m: &TorrentMetadata) -> Result<FilesystemStorage> {
+        for f in m.file_infos.iter() {
+            local_name(&f.relative_filename).map_err(|e| BadName(format!("{e:#}")))?;
+        }
+        self.0.create(s, m)
+    }
+    fn clone_box(&self) -> BoxStorageFactory {
+        self.clone().boxed()
+    }
+}
+
+fn local_name(rel: &Path) -> Result<PathBuf> {
+    safe_path(&rel.to_string_lossy().replace('\\', "/"))
+}
+
+/// Такой торрент не спасёт и другой путь к отправителю.
+#[derive(Debug)]
+struct BadName(String);
+impl std::fmt::Display for BadName {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+impl std::error::Error for BadName {}
+
 static SESSION: Mutex<Option<Arc<Session>>> = Mutex::const_new(None);
 
 async fn session() -> Result<Arc<Session>> {
@@ -438,13 +483,14 @@ impl Host {
         let mut temp = Some(Work::new("torrent")?);
         let work = temp.as_ref().unwrap().dir.clone();
         let (path, name, seal) = if let Some(pin) = &share.pin {
+            ensure!((1..=PIN).contains(&pin.chars().count()), "В PIN-коде для торрента может быть до {PIN} цифр");
             status("Шифруем файлы");
             let salt: [u8; 16] = rand::random();
             let key = key(pin, salt).await?;
             let to = work.join("files.bitrix");
             let (files, manifest, out) = (share.files.clone(), share.manifest(), to.clone());
             tokio::task::spawn_blocking(move || pack(&files, &manifest, &key, &out)).await??;
-            (to, "files.bitrix".to_owned(), Some(Seal { salt, check: check(&key) }))
+            (to, "files.bitrix".to_owned(), Some(Seal { salt, check: check(&key), digits: pin.chars().count() }))
         } else if let ([one], [f]) = (paths, share.files.as_slice())
             && *one == f.path
             && f.untouched()
@@ -523,7 +569,7 @@ impl Host {
             link += &format!("&x.pe={ip}:{port}");
         }
         if let Some(s) = &seal {
-            link += &format!("&x.b2={}", hex::encode([&s.salt[..], &s.check].concat()));
+            link += &format!("&x.b2={}&x.pin={}", hex::encode([&s.salt[..], &s.check].concat()), s.digits);
         }
         Ok(Self { link, handle, registration, road: None, ports: Ports::default() })
     }
@@ -664,7 +710,11 @@ async fn add(
             if !r.is_open() {
                 tokio::select! {
                     // Рой может быть недоступен совсем, тогда остаётся ждать прямого пути.
-                    Ok(a) = go(m.peers.clone()) => return Ok((a, false)),
+                    found = go(m.peers.clone()) => match found {
+                        Ok(a) => return Ok((a, false)),
+                        Err(e) if e.chain().any(|c| c.is::<BadName>()) => return Err(e),
+                        Err(_) => r.opened().await,
+                    },
                     _ = r.opened() => {}
                 }
             }
@@ -691,6 +741,7 @@ async fn peek_in(session: Arc<Session>, m: &Magnet, road: Option<&Road>) -> Resu
     let AddTorrentResponse::ListOnly(r) = r else { bail!("Этот торрент уже скачивается") };
     let mut files = Vec::new();
     for f in r.info.iter_file_details() {
+        local_name(&f.filename.to_pathbuf())?;
         files.push(Remote { name: f.filename.to_string().replace('\\', "/"), size: f.len });
     }
     Ok(Manifest { files })
@@ -742,7 +793,11 @@ async fn download_in(
     let mut guard = Cleanup(session.clone(), None, tmp.clone());
     let data = tmp.join("data");
     let folder = data.to_str().context("Недопустимый путь")?.to_owned();
-    let opts = || AddTorrentOptions { output_folder: Some(folder.clone()), ..Default::default() };
+    let opts = || AddTorrentOptions {
+        output_folder: Some(folder.clone()),
+        storage_factory: Some(Guarded::default().boxed()),
+        ..Default::default()
+    };
     progress.note(Note::Alone);
     let mut seen = Instant::now();
     let (id, handle, names) = 'again: loop {
@@ -756,7 +811,7 @@ async fn download_in(
                 .iter()
                 .map(|f| {
                     let rel = &f.relative_filename;
-                    Ok((data.join(rel), safe_path(&rel.to_string_lossy().replace('\\', "/"))?))
+                    Ok((data.join(rel), local_name(rel)?))
                 })
                 .collect::<Result<Vec<_>>>()
         })??;
@@ -987,6 +1042,47 @@ mod tests {
     }
 
     use crate::{net, settle};
+
+    /// Имя, которое в Windows ведёт мимо папки загрузок, не оставляет на диске ничего.
+    #[cfg(windows)]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn hostile_torrent_creates_no_files() -> Result<()> {
+        crate::init();
+        let tmp = Work::new("hostile")?;
+        let (src, out) = (tmp.dir.join("x.bin"), tmp.dir.join("out"));
+        std::fs::write(&src, [1; 1000])?;
+        let leaf = format!("bitrix-{}.dll", &random_id()[..8]);
+        let name = format!("C:{leaf}");
+        let opts = CreateTorrentOptions { name: Some(&name), ..Default::default() };
+        let made = create_torrent(&src, opts, &BlockingSpawner::new(1)).await?;
+        let session = review_session(tmp.dir.clone()).await?;
+        let opts = AddTorrentOptions {
+            output_folder: Some(out.to_str().unwrap().into()),
+            storage_factory: Some(Guarded::default().boxed()),
+            overwrite: true,
+            ..Default::default()
+        };
+        let e = session.add_torrent(AddTorrent::from_bytes(made.as_bytes()?), Some(opts)).await.err().context("торрент принят")?;
+        assert!(e.chain().any(|c| c.is::<BadName>()), "{e:#}");
+        assert!(!std::env::current_dir()?.join(&leaf).exists() && !out.exists());
+        assert_eq!(session.with_torrents(|items| items.count()), 0);
+        session.stop().await;
+        Ok(())
+    }
+
+    #[test]
+    fn pin_length_comes_with_the_link() {
+        let base = format!("magnet:?xt=urn:btih:{}", "a".repeat(40));
+        let seal = format!("x.b2={}", "00".repeat(24));
+        let digits = |tail: &str| Magnet::parse(&format!("{base}&{tail}")).map(|m| m.seal.map(|s| s.digits));
+        assert_eq!(digits(&seal).unwrap(), Some(6), "ссылки прежних версий");
+        assert_eq!(digits(&format!("{seal}&x.pin=12")).unwrap(), Some(12));
+        assert_eq!(digits(&format!("x.pin=12&{seal}")).unwrap(), Some(12));
+        for bad in ["0", "13", "x", ""] {
+            assert!(digits(&format!("{seal}&x.pin={bad}")).is_err(), "{bad:?}");
+        }
+        assert_eq!(digits("dn=x").unwrap(), None);
+    }
 
     /// Проценты у обеих сторон сходятся, а остановка раздачи и отмена видны сразу.
     #[tokio::test(flavor = "multi_thread")]

@@ -1,7 +1,8 @@
 //! Настройки. Токен Ngrok хранится в защищённом хранилище системы, не в файле.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::{data_dir, firewall::Access, nat::NatOptions};
@@ -40,6 +41,9 @@ pub struct Config {
     pub batch: bool,
     /// Когда пускать входящие через брандмауэр Windows.
     pub firewall: Access,
+    /// Файл настроек не прочитался, и действуют запасные.
+    #[serde(skip)]
+    pub broken: bool,
 }
 
 impl Default for Config {
@@ -53,26 +57,50 @@ impl Default for Config {
             pin: true,
             batch: false,
             firewall: Access::default(),
+            broken: false,
         }
     }
 }
 
 impl Config {
     pub fn load() -> Self {
-        data_dir()
-            .ok()
-            .and_then(|d| std::fs::read(d.join("config.json")).ok())
-            .and_then(|raw| serde_json::from_slice(&raw).ok())
-            .unwrap_or_default()
+        data_dir().and_then(|d| Self::read(&d.join("config.json"))).unwrap_or_else(|e| {
+            tracing::warn!("настройки не прочитались: {e:#}");
+            Self::careful()
+        })
     }
 
     pub fn save(&self) {
-        let write = || -> anyhow::Result<()> {
-            Ok(std::fs::write(data_dir()?.join("config.json"), serde_json::to_vec_pretty(self)?)?)
-        };
-        if let Err(e) = write() {
+        if let Err(e) = data_dir().and_then(|d| self.write(&d.join("config.json"))) {
             tracing::warn!("настройки не сохранились: {e:#}");
         }
+    }
+
+    /// Мы не знаем, был ли скрыт IP-адрес, поэтому скрываем.
+    fn careful() -> Self {
+        let privacy = Privacy { hide_ip: true, ..Default::default() };
+        Self { privacy, broken: true, ..Default::default() }
+    }
+
+    fn read(path: &Path) -> Result<Self> {
+        match std::fs::read(path) {
+            Ok(raw) => Ok(serde_json::from_slice(&raw)?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Пишет рядом и подменяет: при сбое питания останутся либо старые настройки, либо новые.
+    fn write(&self, path: &Path) -> Result<()> {
+        let side = path.with_extension(format!("{}.new", std::process::id()));
+        let put = || -> Result<()> {
+            let mut f = std::fs::File::create(&side)?;
+            std::io::Write::write_all(&mut f, &serde_json::to_vec_pretty(self)?)?;
+            f.sync_all()?;
+            drop(f);
+            Ok(std::fs::rename(&side, path)?)
+        };
+        put().inspect_err(|_| drop(std::fs::remove_file(&side)))
     }
 }
 
@@ -89,5 +117,31 @@ pub fn set_ngrok_token(token: &str) {
     let r = if token.is_empty() { e.delete_credential() } else { e.set_password(token) };
     if let Err(err) = r {
         tracing::warn!("токен не сохранился: {err}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn broken_settings_never_reveal_the_address() -> Result<()> {
+        let tmp = crate::Work::new("config")?;
+        let path = tmp.dir.join("config.json");
+        assert_eq!(Config::read(&path)?.privacy, Privacy::default(), "первый запуск");
+        let mut c = Config::default();
+        c.privacy.hide_ip = true;
+        c.write(&path)?;
+        c.write(&path)?;
+        assert!(Config::read(&path)?.privacy.hide_ip);
+        assert_eq!(std::fs::read_dir(&tmp.dir)?.count(), 2, "рядом остался временный файл");
+        let raw = std::fs::read(&path)?;
+        for cut in [0, 1, raw.len() / 2, raw.len() - 1] {
+            std::fs::write(&path, &raw[..cut])?;
+            assert!(Config::read(&path).is_err(), "обрезано до {cut}");
+        }
+        let c = Config::careful();
+        assert!(c.privacy.hide_ip && c.broken);
+        Ok(())
     }
 }
